@@ -742,7 +742,7 @@ func NewManagedByService() *ManagedByService {
 // ManagedByService - Marks a resource as owned by a service. Present only when managed; its presence is
 // the read-only "managed" signal for the console banner.
 type ManagedByService struct {
-	// the managing service principal FQDN, e.g. "machinery.deployport.io"
+	// the managing service's FQDN, e.g. "machinery.deployport.io"
 	Service string `json:"service,omitempty" yaml:"service,omitempty"`
 }
 
@@ -803,10 +803,7 @@ type UserInformation struct {
 	Description string     `json:"description,omitempty" yaml:"description,omitempty"`
 	// DRN of this user, e.g. iam:User(johan)
 	Drn string `json:"drn,omitempty" yaml:"drn,omitempty"`
-	// present only for a service-managed user: the account may view it but not
-	// mutate it or its access keys
-	ManagedBy *ManagedByService `json:"managedBy,omitempty" yaml:"managedBy,omitempty"`
-	// when the user comes from SSO, this field is populated with the extra information
+	// the person's SSO identity. Always set; absent indicates a server fault
 	Sso      *UserInformationSSO `json:"sso,omitempty" yaml:"sso,omitempty"`
 	Username string              `json:"username,omitempty" yaml:"username,omitempty"`
 }
@@ -849,16 +846,6 @@ func (e *UserInformation) GetDrn() string {
 // SetDrn sets the value for the field drn
 func (e *UserInformation) SetDrn(drn string) {
 	e.Drn = drn
-}
-
-// GetManagedBy returns the value for the field managedBy
-func (e *UserInformation) GetManagedBy() *ManagedByService {
-	return e.ManagedBy
-}
-
-// SetManagedBy sets the value for the field managedBy
-func (e *UserInformation) SetManagedBy(managedBy *ManagedByService) {
-	e.ManagedBy = managedBy
 }
 
 // GetSso returns the value for the field sso
@@ -907,6 +894,385 @@ func (e *UserInformation) UnmarshalJSON(data []byte) error {
 // MarshalJSON implements json.Marshaler
 func (e UserInformation) MarshalJSON() ([]byte, error) {
 	alias := userInformationAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalInformation creates a new ServicePrincipalInformation
+func NewServicePrincipalInformation() *ServicePrincipalInformation {
+	s := &ServicePrincipalInformation{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalInformation - A non-person identity: CI, a program, or one a service manages, such as a machine's own identity
+type ServicePrincipalInformation struct {
+	// false when it is suspended: it cannot authenticate and its existing credentials are inert until it is enabled again
+	Active bool `json:"active,omitempty" yaml:"active,omitempty"`
+	// This value is always set. An absent value indicates a server fault, not a state.
+	CreatedAt   *time.Time `json:"createdAt,omitempty" yaml:"createdAt,omitempty"`
+	Description string     `json:"description,omitempty" yaml:"description,omitempty"`
+	// DRN of this service principal, e.g. iam:ServicePrincipal(ci-deployer)
+	Drn string `json:"drn,omitempty" yaml:"drn,omitempty"`
+	// present only when a service manages it: the account may view it but not change it or its access keys
+	ManagedBy *ManagedByService `json:"managedBy,omitempty" yaml:"managedBy,omitempty"`
+	Name      string            `json:"name,omitempty" yaml:"name,omitempty"`
+}
+
+// GetActive returns the value for the field active
+func (e *ServicePrincipalInformation) GetActive() bool {
+	return e.Active
+}
+
+// SetActive sets the value for the field active
+func (e *ServicePrincipalInformation) SetActive(active bool) {
+	e.Active = active
+}
+
+// GetCreatedAt returns the value for the field createdAt
+func (e *ServicePrincipalInformation) GetCreatedAt() *time.Time {
+	return e.CreatedAt
+}
+
+// SetCreatedAt sets the value for the field createdAt
+func (e *ServicePrincipalInformation) SetCreatedAt(createdAt *time.Time) {
+	e.CreatedAt = createdAt
+}
+
+// GetDescription returns the value for the field description
+func (e *ServicePrincipalInformation) GetDescription() string {
+	return e.Description
+}
+
+// SetDescription sets the value for the field description
+func (e *ServicePrincipalInformation) SetDescription(description string) {
+	e.Description = description
+}
+
+// GetDrn returns the value for the field drn
+func (e *ServicePrincipalInformation) GetDrn() string {
+	return e.Drn
+}
+
+// SetDrn sets the value for the field drn
+func (e *ServicePrincipalInformation) SetDrn(drn string) {
+	e.Drn = drn
+}
+
+// GetManagedBy returns the value for the field managedBy
+func (e *ServicePrincipalInformation) GetManagedBy() *ManagedByService {
+	return e.ManagedBy
+}
+
+// SetManagedBy sets the value for the field managedBy
+func (e *ServicePrincipalInformation) SetManagedBy(managedBy *ManagedByService) {
+	e.ManagedBy = managedBy
+}
+
+// GetName returns the value for the field name
+func (e *ServicePrincipalInformation) GetName() string {
+	return e.Name
+}
+
+// SetName sets the value for the field name
+func (e *ServicePrincipalInformation) SetName(name string) {
+	e.Name = name
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalInformation) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalInformation.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalInformation) InitializeDefaults() {
+}
+
+// servicePrincipalInformationAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalInformationAlias ServicePrincipalInformation
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalInformation) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalInformationAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalInformation)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalInformation(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalInformation) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalInformationAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalNotFoundError creates a new ServicePrincipalNotFoundError
+func NewServicePrincipalNotFoundError() *ServicePrincipalNotFoundError {
+	s := &ServicePrincipalNotFoundError{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalNotFoundError - Occurs when no service principal has the name in this account
+type ServicePrincipalNotFoundError struct {
+	Message string `json:"message,omitempty" yaml:"message,omitempty"`
+}
+
+// Error implements the error interface
+func (e *ServicePrincipalNotFoundError) Error() string {
+	return e.GetMessage()
+}
+
+// Is indicates whether the given error chain contains an error of type [ServicePrincipalNotFoundError]
+func (e *ServicePrincipalNotFoundError) Is(err error) bool {
+	_, ok := err.(*ServicePrincipalNotFoundError)
+	return ok
+}
+
+// IsServicePrincipalNotFoundError indicates whether the given error chain contains an error of type [ServicePrincipalNotFoundError]
+func IsServicePrincipalNotFoundError(err error) bool {
+	return errors.Is(err, &ServicePrincipalNotFoundError{})
+}
+
+// GetMessage returns the value for the field message
+func (e *ServicePrincipalNotFoundError) GetMessage() string {
+	return e.Message
+}
+
+// SetMessage sets the value for the field message
+func (e *ServicePrincipalNotFoundError) SetMessage(message string) {
+	e.Message = message
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalNotFoundError) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalNotFoundError.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalNotFoundError) InitializeDefaults() {
+}
+
+// servicePrincipalNotFoundErrorAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalNotFoundErrorAlias ServicePrincipalNotFoundError
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalNotFoundError) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalNotFoundErrorAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalNotFoundError)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalNotFoundError(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalNotFoundError) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalNotFoundErrorAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewInvalidServicePrincipalNameError creates a new InvalidServicePrincipalNameError
+func NewInvalidServicePrincipalNameError() *InvalidServicePrincipalNameError {
+	s := &InvalidServicePrincipalNameError{}
+	s.InitializeDefaults()
+	return s
+}
+
+// InvalidServicePrincipalNameError - Occurs when a service principal name is not valid. The message names the rule
+type InvalidServicePrincipalNameError struct {
+	Message string `json:"message,omitempty" yaml:"message,omitempty"`
+}
+
+// Error implements the error interface
+func (e *InvalidServicePrincipalNameError) Error() string {
+	return e.GetMessage()
+}
+
+// Is indicates whether the given error chain contains an error of type [InvalidServicePrincipalNameError]
+func (e *InvalidServicePrincipalNameError) Is(err error) bool {
+	_, ok := err.(*InvalidServicePrincipalNameError)
+	return ok
+}
+
+// IsInvalidServicePrincipalNameError indicates whether the given error chain contains an error of type [InvalidServicePrincipalNameError]
+func IsInvalidServicePrincipalNameError(err error) bool {
+	return errors.Is(err, &InvalidServicePrincipalNameError{})
+}
+
+// GetMessage returns the value for the field message
+func (e *InvalidServicePrincipalNameError) GetMessage() string {
+	return e.Message
+}
+
+// SetMessage sets the value for the field message
+func (e *InvalidServicePrincipalNameError) SetMessage(message string) {
+	e.Message = message
+}
+
+// StructPath returns StructPath
+func (e *InvalidServicePrincipalNameError) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathInvalidServicePrincipalNameError.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *InvalidServicePrincipalNameError) InitializeDefaults() {
+}
+
+// invalidServicePrincipalNameErrorAlias is defined to help pre and post JSON marshaling without recursive loops
+type invalidServicePrincipalNameErrorAlias InvalidServicePrincipalNameError
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *InvalidServicePrincipalNameError) UnmarshalJSON(data []byte) error {
+	var alias invalidServicePrincipalNameErrorAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*InvalidServicePrincipalNameError)(&alias)).InitializeDefaults()
+	*e = InvalidServicePrincipalNameError(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e InvalidServicePrincipalNameError) MarshalJSON() ([]byte, error) {
+	alias := invalidServicePrincipalNameErrorAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewNameTakenError creates a new NameTakenError
+func NewNameTakenError() *NameTakenError {
+	s := &NameTakenError{}
+	s.InitializeDefaults()
+	return s
+}
+
+// NameTakenError - Occurs when a user or a service principal in the account already has the name
+type NameTakenError struct {
+	Message string `json:"message,omitempty" yaml:"message,omitempty"`
+}
+
+// Error implements the error interface
+func (e *NameTakenError) Error() string {
+	return e.GetMessage()
+}
+
+// Is indicates whether the given error chain contains an error of type [NameTakenError]
+func (e *NameTakenError) Is(err error) bool {
+	_, ok := err.(*NameTakenError)
+	return ok
+}
+
+// IsNameTakenError indicates whether the given error chain contains an error of type [NameTakenError]
+func IsNameTakenError(err error) bool {
+	return errors.Is(err, &NameTakenError{})
+}
+
+// GetMessage returns the value for the field message
+func (e *NameTakenError) GetMessage() string {
+	return e.Message
+}
+
+// SetMessage sets the value for the field message
+func (e *NameTakenError) SetMessage(message string) {
+	e.Message = message
+}
+
+// StructPath returns StructPath
+func (e *NameTakenError) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathNameTakenError.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *NameTakenError) InitializeDefaults() {
+}
+
+// nameTakenErrorAlias is defined to help pre and post JSON marshaling without recursive loops
+type nameTakenErrorAlias NameTakenError
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *NameTakenError) UnmarshalJSON(data []byte) error {
+	var alias nameTakenErrorAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*NameTakenError)(&alias)).InitializeDefaults()
+	*e = NameTakenError(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e NameTakenError) MarshalJSON() ([]byte, error) {
+	alias := nameTakenErrorAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewGroupMember creates a new GroupMember
+func NewGroupMember() *GroupMember {
+	s := &GroupMember{}
+	s.InitializeDefaults()
+	return s
+}
+
+// GroupMember - One member of a group. A user and a service principal never share a name in one account
+type GroupMember struct {
+	Kind GroupMemberKind `json:"kind,omitempty" yaml:"kind,omitempty"`
+	Name string          `json:"name,omitempty" yaml:"name,omitempty"`
+}
+
+// GetKind returns the value for the field kind
+func (e *GroupMember) GetKind() GroupMemberKind {
+	return e.Kind
+}
+
+// SetKind sets the value for the field kind
+func (e *GroupMember) SetKind(kind GroupMemberKind) {
+	e.Kind = kind
+}
+
+// GetName returns the value for the field name
+func (e *GroupMember) GetName() string {
+	return e.Name
+}
+
+// SetName sets the value for the field name
+func (e *GroupMember) SetName(name string) {
+	e.Name = name
+}
+
+// StructPath returns StructPath
+func (e *GroupMember) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathGroupMember.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *GroupMember) InitializeDefaults() {
+	if e.Kind == "" {
+		e.Kind = GroupMemberKindUser
+	}
+}
+
+// groupMemberAlias is defined to help pre and post JSON marshaling without recursive loops
+type groupMemberAlias GroupMember
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *GroupMember) UnmarshalJSON(data []byte) error {
+	var alias groupMemberAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*GroupMember)(&alias)).InitializeDefaults()
+	*e = GroupMember(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e GroupMember) MarshalJSON() ([]byte, error) {
+	alias := groupMemberAlias(e)
+	if alias.Kind == GroupMemberKindUser {
+		alias.Kind = ""
+	}
 	return json.Marshal(alias)
 }
 
@@ -7692,133 +8058,6 @@ func (e GitHubUnavailableError) MarshalJSON() ([]byte, error) {
 	return json.Marshal(alias)
 }
 
-// NewUserCreateInput creates a new UserCreateInput
-func NewUserCreateInput() *UserCreateInput {
-	s := &UserCreateInput{}
-	s.InitializeDefaults()
-	return s
-}
-
-// UserCreateInput struct
-type UserCreateInput struct {
-	Description string `json:"description,omitempty" yaml:"description,omitempty"`
-	// optional hard cap on the lifetime of any credential assumed for this
-	// user, in seconds. Bounds total life regardless of activity/keep-alive.
-	// Omit to leave it unconfigured, in which case the cap is the one applied by the path that mints the credential (see Account.AssumeIdentity and Account.SSO.BeginAuthentication).
-	MaxSessionLifetimeSeconds *int32 `json:"maxSessionLifetimeSeconds,omitempty" yaml:"maxSessionLifetimeSeconds,omitempty"`
-	Username                  string `json:"username,omitempty" yaml:"username,omitempty"`
-}
-
-// GetDescription returns the value for the field description
-func (e *UserCreateInput) GetDescription() string {
-	return e.Description
-}
-
-// SetDescription sets the value for the field description
-func (e *UserCreateInput) SetDescription(description string) {
-	e.Description = description
-}
-
-// GetMaxSessionLifetimeSeconds returns the value for the field maxSessionLifetimeSeconds
-func (e *UserCreateInput) GetMaxSessionLifetimeSeconds() *int32 {
-	return e.MaxSessionLifetimeSeconds
-}
-
-// SetMaxSessionLifetimeSeconds sets the value for the field maxSessionLifetimeSeconds
-func (e *UserCreateInput) SetMaxSessionLifetimeSeconds(maxSessionLifetimeSeconds *int32) {
-	e.MaxSessionLifetimeSeconds = maxSessionLifetimeSeconds
-}
-
-// GetUsername returns the value for the field username
-func (e *UserCreateInput) GetUsername() string {
-	return e.Username
-}
-
-// SetUsername sets the value for the field username
-func (e *UserCreateInput) SetUsername(username string) {
-	e.Username = username
-}
-
-// StructPath returns StructPath
-func (e *UserCreateInput) StructPath() clientruntime.StructPath {
-	return *localSpecularMeta.structPathUserCreateInput.Path()
-}
-
-// InitializeDefaults initializes the default values in the struct
-func (e *UserCreateInput) InitializeDefaults() {
-}
-
-// userCreateInputAlias is defined to help pre and post JSON marshaling without recursive loops
-type userCreateInputAlias UserCreateInput
-
-// UnmarshalJSON implements json.Unmarshaler
-func (e *UserCreateInput) UnmarshalJSON(data []byte) error {
-	var alias userCreateInputAlias
-	if err := json.Unmarshal(data, &alias); err != nil {
-		return err
-	}
-	((*UserCreateInput)(&alias)).InitializeDefaults()
-	*e = UserCreateInput(alias)
-	return nil
-}
-
-// MarshalJSON implements json.Marshaler
-func (e UserCreateInput) MarshalJSON() ([]byte, error) {
-	alias := userCreateInputAlias(e)
-	return json.Marshal(alias)
-}
-
-// NewUserCreateOutput creates a new UserCreateOutput
-func NewUserCreateOutput() *UserCreateOutput {
-	s := &UserCreateOutput{}
-	s.InitializeDefaults()
-	return s
-}
-
-// UserCreateOutput struct
-type UserCreateOutput struct {
-	User *UserInformation `json:"user,omitempty" yaml:"user,omitempty"`
-}
-
-// GetUser returns the value for the field user
-func (e *UserCreateOutput) GetUser() *UserInformation {
-	return e.User
-}
-
-// SetUser sets the value for the field user
-func (e *UserCreateOutput) SetUser(user *UserInformation) {
-	e.User = user
-}
-
-// StructPath returns StructPath
-func (e *UserCreateOutput) StructPath() clientruntime.StructPath {
-	return *localSpecularMeta.structPathUserCreateOutput.Path()
-}
-
-// InitializeDefaults initializes the default values in the struct
-func (e *UserCreateOutput) InitializeDefaults() {
-}
-
-// userCreateOutputAlias is defined to help pre and post JSON marshaling without recursive loops
-type userCreateOutputAlias UserCreateOutput
-
-// UnmarshalJSON implements json.Unmarshaler
-func (e *UserCreateOutput) UnmarshalJSON(data []byte) error {
-	var alias userCreateOutputAlias
-	if err := json.Unmarshal(data, &alias); err != nil {
-		return err
-	}
-	((*UserCreateOutput)(&alias)).InitializeDefaults()
-	*e = UserCreateOutput(alias)
-	return nil
-}
-
-// MarshalJSON implements json.Marshaler
-func (e UserCreateOutput) MarshalJSON() ([]byte, error) {
-	alias := userCreateOutputAlias(e)
-	return json.Marshal(alias)
-}
-
 // NewUserGetInput creates a new UserGetInput
 func NewUserGetInput() *UserGetInput {
 	s := &UserGetInput{}
@@ -8205,13 +8444,6 @@ type UserListInput struct {
 	Cursor *string `json:"cursor,omitempty" yaml:"cursor,omitempty"`
 	// page size, 1 to 200; 50 when absent
 	Limit *int32 `json:"limit,omitempty" yaml:"limit,omitempty"`
-	// when true, only service-managed users; when false, only users the account
-	// authored. Absent returns both, which is today's behaviour and keeps every
-	// existing caller correct
-	Managed *bool `json:"managed,omitempty" yaml:"managed,omitempty"`
-	// the managing service principal FQDN, e.g. "machinery.deployport.io", to
-	// return only that service's users. Absent applies no service filter
-	ManagedByService *string `json:"managedByService,omitempty" yaml:"managedByService,omitempty"`
 }
 
 // GetCursor returns the value for the field cursor
@@ -8232,26 +8464,6 @@ func (e *UserListInput) GetLimit() *int32 {
 // SetLimit sets the value for the field limit
 func (e *UserListInput) SetLimit(limit *int32) {
 	e.Limit = limit
-}
-
-// GetManaged returns the value for the field managed
-func (e *UserListInput) GetManaged() *bool {
-	return e.Managed
-}
-
-// SetManaged sets the value for the field managed
-func (e *UserListInput) SetManaged(managed *bool) {
-	e.Managed = managed
-}
-
-// GetManagedByService returns the value for the field managedByService
-func (e *UserListInput) GetManagedByService() *string {
-	return e.ManagedByService
-}
-
-// SetManagedByService sets the value for the field managedByService
-func (e *UserListInput) SetManagedByService(managedByService *string) {
-	e.ManagedByService = managedByService
 }
 
 // StructPath returns StructPath
@@ -10095,6 +10307,1757 @@ func (e *UserGroupListOutput) UnmarshalJSON(data []byte) error {
 // MarshalJSON implements json.Marshaler
 func (e UserGroupListOutput) MarshalJSON() ([]byte, error) {
 	alias := userGroupListOutputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalCreateInput creates a new ServicePrincipalCreateInput
+func NewServicePrincipalCreateInput() *ServicePrincipalCreateInput {
+	s := &ServicePrincipalCreateInput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalCreateInput struct
+type ServicePrincipalCreateInput struct {
+	Description string `json:"description,omitempty" yaml:"description,omitempty"`
+	// optional hard cap on the lifetime of any credential assumed for it, in seconds. Absent leaves the cap to the path that mints the credential
+	MaxSessionLifetimeSeconds *int32 `json:"maxSessionLifetimeSeconds,omitempty" yaml:"maxSessionLifetimeSeconds,omitempty"`
+	Name                      string `json:"name,omitempty" yaml:"name,omitempty"`
+}
+
+// GetDescription returns the value for the field description
+func (e *ServicePrincipalCreateInput) GetDescription() string {
+	return e.Description
+}
+
+// SetDescription sets the value for the field description
+func (e *ServicePrincipalCreateInput) SetDescription(description string) {
+	e.Description = description
+}
+
+// GetMaxSessionLifetimeSeconds returns the value for the field maxSessionLifetimeSeconds
+func (e *ServicePrincipalCreateInput) GetMaxSessionLifetimeSeconds() *int32 {
+	return e.MaxSessionLifetimeSeconds
+}
+
+// SetMaxSessionLifetimeSeconds sets the value for the field maxSessionLifetimeSeconds
+func (e *ServicePrincipalCreateInput) SetMaxSessionLifetimeSeconds(maxSessionLifetimeSeconds *int32) {
+	e.MaxSessionLifetimeSeconds = maxSessionLifetimeSeconds
+}
+
+// GetName returns the value for the field name
+func (e *ServicePrincipalCreateInput) GetName() string {
+	return e.Name
+}
+
+// SetName sets the value for the field name
+func (e *ServicePrincipalCreateInput) SetName(name string) {
+	e.Name = name
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalCreateInput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalCreateInput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalCreateInput) InitializeDefaults() {
+}
+
+// servicePrincipalCreateInputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalCreateInputAlias ServicePrincipalCreateInput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalCreateInput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalCreateInputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalCreateInput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalCreateInput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalCreateInput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalCreateInputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalCreateOutput creates a new ServicePrincipalCreateOutput
+func NewServicePrincipalCreateOutput() *ServicePrincipalCreateOutput {
+	s := &ServicePrincipalCreateOutput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalCreateOutput struct
+type ServicePrincipalCreateOutput struct {
+	ServicePrincipal *ServicePrincipalInformation `json:"servicePrincipal,omitempty" yaml:"servicePrincipal,omitempty"`
+}
+
+// GetServicePrincipal returns the value for the field servicePrincipal
+func (e *ServicePrincipalCreateOutput) GetServicePrincipal() *ServicePrincipalInformation {
+	return e.ServicePrincipal
+}
+
+// SetServicePrincipal sets the value for the field servicePrincipal
+func (e *ServicePrincipalCreateOutput) SetServicePrincipal(servicePrincipal *ServicePrincipalInformation) {
+	e.ServicePrincipal = servicePrincipal
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalCreateOutput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalCreateOutput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalCreateOutput) InitializeDefaults() {
+}
+
+// servicePrincipalCreateOutputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalCreateOutputAlias ServicePrincipalCreateOutput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalCreateOutput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalCreateOutputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalCreateOutput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalCreateOutput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalCreateOutput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalCreateOutputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalGetInput creates a new ServicePrincipalGetInput
+func NewServicePrincipalGetInput() *ServicePrincipalGetInput {
+	s := &ServicePrincipalGetInput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalGetInput struct
+type ServicePrincipalGetInput struct {
+	Name string `json:"name,omitempty" yaml:"name,omitempty"`
+}
+
+// GetName returns the value for the field name
+func (e *ServicePrincipalGetInput) GetName() string {
+	return e.Name
+}
+
+// SetName sets the value for the field name
+func (e *ServicePrincipalGetInput) SetName(name string) {
+	e.Name = name
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalGetInput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalGetInput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalGetInput) InitializeDefaults() {
+}
+
+// servicePrincipalGetInputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalGetInputAlias ServicePrincipalGetInput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalGetInput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalGetInputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalGetInput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalGetInput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalGetInput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalGetInputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalGetOutput creates a new ServicePrincipalGetOutput
+func NewServicePrincipalGetOutput() *ServicePrincipalGetOutput {
+	s := &ServicePrincipalGetOutput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalGetOutput struct
+type ServicePrincipalGetOutput struct {
+	ServicePrincipal *ServicePrincipalInformation `json:"servicePrincipal,omitempty" yaml:"servicePrincipal,omitempty"`
+}
+
+// GetServicePrincipal returns the value for the field servicePrincipal
+func (e *ServicePrincipalGetOutput) GetServicePrincipal() *ServicePrincipalInformation {
+	return e.ServicePrincipal
+}
+
+// SetServicePrincipal sets the value for the field servicePrincipal
+func (e *ServicePrincipalGetOutput) SetServicePrincipal(servicePrincipal *ServicePrincipalInformation) {
+	e.ServicePrincipal = servicePrincipal
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalGetOutput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalGetOutput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalGetOutput) InitializeDefaults() {
+}
+
+// servicePrincipalGetOutputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalGetOutputAlias ServicePrincipalGetOutput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalGetOutput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalGetOutputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalGetOutput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalGetOutput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalGetOutput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalGetOutputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalDestroyInput creates a new ServicePrincipalDestroyInput
+func NewServicePrincipalDestroyInput() *ServicePrincipalDestroyInput {
+	s := &ServicePrincipalDestroyInput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalDestroyInput struct
+type ServicePrincipalDestroyInput struct {
+	Name string `json:"name,omitempty" yaml:"name,omitempty"`
+}
+
+// GetName returns the value for the field name
+func (e *ServicePrincipalDestroyInput) GetName() string {
+	return e.Name
+}
+
+// SetName sets the value for the field name
+func (e *ServicePrincipalDestroyInput) SetName(name string) {
+	e.Name = name
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalDestroyInput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalDestroyInput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalDestroyInput) InitializeDefaults() {
+}
+
+// servicePrincipalDestroyInputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalDestroyInputAlias ServicePrincipalDestroyInput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalDestroyInput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalDestroyInputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalDestroyInput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalDestroyInput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalDestroyInput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalDestroyInputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalDestroyOutput creates a new ServicePrincipalDestroyOutput
+func NewServicePrincipalDestroyOutput() *ServicePrincipalDestroyOutput {
+	s := &ServicePrincipalDestroyOutput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalDestroyOutput struct
+type ServicePrincipalDestroyOutput struct {
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalDestroyOutput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalDestroyOutput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalDestroyOutput) InitializeDefaults() {
+}
+
+// servicePrincipalDestroyOutputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalDestroyOutputAlias ServicePrincipalDestroyOutput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalDestroyOutput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalDestroyOutputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalDestroyOutput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalDestroyOutput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalDestroyOutput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalDestroyOutputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalSetActiveInput creates a new ServicePrincipalSetActiveInput
+func NewServicePrincipalSetActiveInput() *ServicePrincipalSetActiveInput {
+	s := &ServicePrincipalSetActiveInput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalSetActiveInput struct
+type ServicePrincipalSetActiveInput struct {
+	Active bool   `json:"active,omitempty" yaml:"active,omitempty"`
+	Name   string `json:"name,omitempty" yaml:"name,omitempty"`
+}
+
+// GetActive returns the value for the field active
+func (e *ServicePrincipalSetActiveInput) GetActive() bool {
+	return e.Active
+}
+
+// SetActive sets the value for the field active
+func (e *ServicePrincipalSetActiveInput) SetActive(active bool) {
+	e.Active = active
+}
+
+// GetName returns the value for the field name
+func (e *ServicePrincipalSetActiveInput) GetName() string {
+	return e.Name
+}
+
+// SetName sets the value for the field name
+func (e *ServicePrincipalSetActiveInput) SetName(name string) {
+	e.Name = name
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalSetActiveInput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalSetActiveInput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalSetActiveInput) InitializeDefaults() {
+}
+
+// servicePrincipalSetActiveInputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalSetActiveInputAlias ServicePrincipalSetActiveInput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalSetActiveInput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalSetActiveInputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalSetActiveInput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalSetActiveInput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalSetActiveInput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalSetActiveInputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalSetActiveOutput creates a new ServicePrincipalSetActiveOutput
+func NewServicePrincipalSetActiveOutput() *ServicePrincipalSetActiveOutput {
+	s := &ServicePrincipalSetActiveOutput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalSetActiveOutput struct
+type ServicePrincipalSetActiveOutput struct {
+	ServicePrincipal *ServicePrincipalInformation `json:"servicePrincipal,omitempty" yaml:"servicePrincipal,omitempty"`
+}
+
+// GetServicePrincipal returns the value for the field servicePrincipal
+func (e *ServicePrincipalSetActiveOutput) GetServicePrincipal() *ServicePrincipalInformation {
+	return e.ServicePrincipal
+}
+
+// SetServicePrincipal sets the value for the field servicePrincipal
+func (e *ServicePrincipalSetActiveOutput) SetServicePrincipal(servicePrincipal *ServicePrincipalInformation) {
+	e.ServicePrincipal = servicePrincipal
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalSetActiveOutput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalSetActiveOutput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalSetActiveOutput) InitializeDefaults() {
+}
+
+// servicePrincipalSetActiveOutputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalSetActiveOutputAlias ServicePrincipalSetActiveOutput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalSetActiveOutput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalSetActiveOutputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalSetActiveOutput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalSetActiveOutput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalSetActiveOutput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalSetActiveOutputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalListInput creates a new ServicePrincipalListInput
+func NewServicePrincipalListInput() *ServicePrincipalListInput {
+	s := &ServicePrincipalListInput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalListInput struct
+type ServicePrincipalListInput struct {
+	// opaque page cursor: a previous response's nextCursor, verbatim
+	Cursor *string `json:"cursor,omitempty" yaml:"cursor,omitempty"`
+	// page size, 1 to 200; 50 when absent
+	Limit *int32 `json:"limit,omitempty" yaml:"limit,omitempty"`
+	// true returns only service-managed ones, false only the ones the account made. Absent returns both
+	Managed *bool `json:"managed,omitempty" yaml:"managed,omitempty"`
+	// the managing service's FQDN, e.g. "machinery.deployport.io", to return only that service's. Absent applies no service filter
+	ManagedByService *string `json:"managedByService,omitempty" yaml:"managedByService,omitempty"`
+}
+
+// GetCursor returns the value for the field cursor
+func (e *ServicePrincipalListInput) GetCursor() *string {
+	return e.Cursor
+}
+
+// SetCursor sets the value for the field cursor
+func (e *ServicePrincipalListInput) SetCursor(cursor *string) {
+	e.Cursor = cursor
+}
+
+// GetLimit returns the value for the field limit
+func (e *ServicePrincipalListInput) GetLimit() *int32 {
+	return e.Limit
+}
+
+// SetLimit sets the value for the field limit
+func (e *ServicePrincipalListInput) SetLimit(limit *int32) {
+	e.Limit = limit
+}
+
+// GetManaged returns the value for the field managed
+func (e *ServicePrincipalListInput) GetManaged() *bool {
+	return e.Managed
+}
+
+// SetManaged sets the value for the field managed
+func (e *ServicePrincipalListInput) SetManaged(managed *bool) {
+	e.Managed = managed
+}
+
+// GetManagedByService returns the value for the field managedByService
+func (e *ServicePrincipalListInput) GetManagedByService() *string {
+	return e.ManagedByService
+}
+
+// SetManagedByService sets the value for the field managedByService
+func (e *ServicePrincipalListInput) SetManagedByService(managedByService *string) {
+	e.ManagedByService = managedByService
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalListInput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalListInput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalListInput) InitializeDefaults() {
+}
+
+// servicePrincipalListInputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalListInputAlias ServicePrincipalListInput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalListInput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalListInputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalListInput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalListInput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalListInput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalListInputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalListOutput creates a new ServicePrincipalListOutput
+func NewServicePrincipalListOutput() *ServicePrincipalListOutput {
+	s := &ServicePrincipalListOutput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalListOutput struct
+type ServicePrincipalListOutput struct {
+	// pass to the next call's cursor; absent on the last page
+	NextCursor        *string                        `json:"nextCursor,omitempty" yaml:"nextCursor,omitempty"`
+	ServicePrincipals []*ServicePrincipalInformation `json:"servicePrincipals,omitempty" yaml:"servicePrincipals,omitempty"`
+}
+
+// GetNextCursor returns the value for the field nextCursor
+func (e *ServicePrincipalListOutput) GetNextCursor() *string {
+	return e.NextCursor
+}
+
+// SetNextCursor sets the value for the field nextCursor
+func (e *ServicePrincipalListOutput) SetNextCursor(nextCursor *string) {
+	e.NextCursor = nextCursor
+}
+
+// GetServicePrincipals returns the value for the field servicePrincipals
+func (e *ServicePrincipalListOutput) GetServicePrincipals() []*ServicePrincipalInformation {
+	return e.ServicePrincipals
+}
+
+// SetServicePrincipals sets the value for the field servicePrincipals
+func (e *ServicePrincipalListOutput) SetServicePrincipals(servicePrincipals []*ServicePrincipalInformation) {
+	e.ServicePrincipals = servicePrincipals
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalListOutput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalListOutput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalListOutput) InitializeDefaults() {
+}
+
+// servicePrincipalListOutputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalListOutputAlias ServicePrincipalListOutput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalListOutput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalListOutputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalListOutput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalListOutput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalListOutput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalListOutputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalAccessKeyCreateInput creates a new ServicePrincipalAccessKeyCreateInput
+func NewServicePrincipalAccessKeyCreateInput() *ServicePrincipalAccessKeyCreateInput {
+	s := &ServicePrincipalAccessKeyCreateInput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalAccessKeyCreateInput struct
+type ServicePrincipalAccessKeyCreateInput struct {
+	Name string `json:"name,omitempty" yaml:"name,omitempty"`
+}
+
+// GetName returns the value for the field name
+func (e *ServicePrincipalAccessKeyCreateInput) GetName() string {
+	return e.Name
+}
+
+// SetName sets the value for the field name
+func (e *ServicePrincipalAccessKeyCreateInput) SetName(name string) {
+	e.Name = name
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalAccessKeyCreateInput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalAccessKeyCreateInput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalAccessKeyCreateInput) InitializeDefaults() {
+}
+
+// servicePrincipalAccessKeyCreateInputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalAccessKeyCreateInputAlias ServicePrincipalAccessKeyCreateInput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalAccessKeyCreateInput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalAccessKeyCreateInputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalAccessKeyCreateInput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalAccessKeyCreateInput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalAccessKeyCreateInput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalAccessKeyCreateInputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalAccessKeyCreateOutput creates a new ServicePrincipalAccessKeyCreateOutput
+func NewServicePrincipalAccessKeyCreateOutput() *ServicePrincipalAccessKeyCreateOutput {
+	s := &ServicePrincipalAccessKeyCreateOutput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalAccessKeyCreateOutput struct
+type ServicePrincipalAccessKeyCreateOutput struct {
+	Credentials *Credentials `json:"credentials,omitempty" yaml:"credentials,omitempty"`
+}
+
+// GetCredentials returns the value for the field credentials
+func (e *ServicePrincipalAccessKeyCreateOutput) GetCredentials() *Credentials {
+	return e.Credentials
+}
+
+// SetCredentials sets the value for the field credentials
+func (e *ServicePrincipalAccessKeyCreateOutput) SetCredentials(credentials *Credentials) {
+	e.Credentials = credentials
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalAccessKeyCreateOutput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalAccessKeyCreateOutput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalAccessKeyCreateOutput) InitializeDefaults() {
+}
+
+// servicePrincipalAccessKeyCreateOutputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalAccessKeyCreateOutputAlias ServicePrincipalAccessKeyCreateOutput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalAccessKeyCreateOutput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalAccessKeyCreateOutputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalAccessKeyCreateOutput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalAccessKeyCreateOutput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalAccessKeyCreateOutput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalAccessKeyCreateOutputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalAccessKeyListInput creates a new ServicePrincipalAccessKeyListInput
+func NewServicePrincipalAccessKeyListInput() *ServicePrincipalAccessKeyListInput {
+	s := &ServicePrincipalAccessKeyListInput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalAccessKeyListInput struct
+type ServicePrincipalAccessKeyListInput struct {
+	Name string `json:"name,omitempty" yaml:"name,omitempty"`
+}
+
+// GetName returns the value for the field name
+func (e *ServicePrincipalAccessKeyListInput) GetName() string {
+	return e.Name
+}
+
+// SetName sets the value for the field name
+func (e *ServicePrincipalAccessKeyListInput) SetName(name string) {
+	e.Name = name
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalAccessKeyListInput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalAccessKeyListInput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalAccessKeyListInput) InitializeDefaults() {
+}
+
+// servicePrincipalAccessKeyListInputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalAccessKeyListInputAlias ServicePrincipalAccessKeyListInput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalAccessKeyListInput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalAccessKeyListInputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalAccessKeyListInput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalAccessKeyListInput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalAccessKeyListInput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalAccessKeyListInputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalAccessKeyListOutput creates a new ServicePrincipalAccessKeyListOutput
+func NewServicePrincipalAccessKeyListOutput() *ServicePrincipalAccessKeyListOutput {
+	s := &ServicePrincipalAccessKeyListOutput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalAccessKeyListOutput struct
+type ServicePrincipalAccessKeyListOutput struct {
+	Credentials []*CredentialInfo `json:"credentials,omitempty" yaml:"credentials,omitempty"`
+}
+
+// GetCredentials returns the value for the field credentials
+func (e *ServicePrincipalAccessKeyListOutput) GetCredentials() []*CredentialInfo {
+	return e.Credentials
+}
+
+// SetCredentials sets the value for the field credentials
+func (e *ServicePrincipalAccessKeyListOutput) SetCredentials(credentials []*CredentialInfo) {
+	e.Credentials = credentials
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalAccessKeyListOutput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalAccessKeyListOutput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalAccessKeyListOutput) InitializeDefaults() {
+}
+
+// servicePrincipalAccessKeyListOutputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalAccessKeyListOutputAlias ServicePrincipalAccessKeyListOutput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalAccessKeyListOutput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalAccessKeyListOutputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalAccessKeyListOutput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalAccessKeyListOutput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalAccessKeyListOutput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalAccessKeyListOutputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalAccessKeyDestroyInput creates a new ServicePrincipalAccessKeyDestroyInput
+func NewServicePrincipalAccessKeyDestroyInput() *ServicePrincipalAccessKeyDestroyInput {
+	s := &ServicePrincipalAccessKeyDestroyInput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalAccessKeyDestroyInput struct
+type ServicePrincipalAccessKeyDestroyInput struct {
+	AccessKeyID string `json:"accessKeyID,omitempty" yaml:"accessKeyID,omitempty"`
+	Name        string `json:"name,omitempty" yaml:"name,omitempty"`
+}
+
+// GetAccessKeyID returns the value for the field accessKeyID
+func (e *ServicePrincipalAccessKeyDestroyInput) GetAccessKeyID() string {
+	return e.AccessKeyID
+}
+
+// SetAccessKeyID sets the value for the field accessKeyID
+func (e *ServicePrincipalAccessKeyDestroyInput) SetAccessKeyID(accessKeyID string) {
+	e.AccessKeyID = accessKeyID
+}
+
+// GetName returns the value for the field name
+func (e *ServicePrincipalAccessKeyDestroyInput) GetName() string {
+	return e.Name
+}
+
+// SetName sets the value for the field name
+func (e *ServicePrincipalAccessKeyDestroyInput) SetName(name string) {
+	e.Name = name
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalAccessKeyDestroyInput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalAccessKeyDestroyInput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalAccessKeyDestroyInput) InitializeDefaults() {
+}
+
+// servicePrincipalAccessKeyDestroyInputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalAccessKeyDestroyInputAlias ServicePrincipalAccessKeyDestroyInput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalAccessKeyDestroyInput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalAccessKeyDestroyInputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalAccessKeyDestroyInput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalAccessKeyDestroyInput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalAccessKeyDestroyInput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalAccessKeyDestroyInputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalAccessKeyDestroyOutput creates a new ServicePrincipalAccessKeyDestroyOutput
+func NewServicePrincipalAccessKeyDestroyOutput() *ServicePrincipalAccessKeyDestroyOutput {
+	s := &ServicePrincipalAccessKeyDestroyOutput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalAccessKeyDestroyOutput struct
+type ServicePrincipalAccessKeyDestroyOutput struct {
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalAccessKeyDestroyOutput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalAccessKeyDestroyOutput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalAccessKeyDestroyOutput) InitializeDefaults() {
+}
+
+// servicePrincipalAccessKeyDestroyOutputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalAccessKeyDestroyOutputAlias ServicePrincipalAccessKeyDestroyOutput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalAccessKeyDestroyOutput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalAccessKeyDestroyOutputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalAccessKeyDestroyOutput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalAccessKeyDestroyOutput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalAccessKeyDestroyOutput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalAccessKeyDestroyOutputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalIdentityPolicyAttachInput creates a new ServicePrincipalIdentityPolicyAttachInput
+func NewServicePrincipalIdentityPolicyAttachInput() *ServicePrincipalIdentityPolicyAttachInput {
+	s := &ServicePrincipalIdentityPolicyAttachInput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalIdentityPolicyAttachInput struct
+type ServicePrincipalIdentityPolicyAttachInput struct {
+	Name       string `json:"name,omitempty" yaml:"name,omitempty"`
+	PolicyName string `json:"policyName,omitempty" yaml:"policyName,omitempty"`
+}
+
+// GetName returns the value for the field name
+func (e *ServicePrincipalIdentityPolicyAttachInput) GetName() string {
+	return e.Name
+}
+
+// SetName sets the value for the field name
+func (e *ServicePrincipalIdentityPolicyAttachInput) SetName(name string) {
+	e.Name = name
+}
+
+// GetPolicyName returns the value for the field policyName
+func (e *ServicePrincipalIdentityPolicyAttachInput) GetPolicyName() string {
+	return e.PolicyName
+}
+
+// SetPolicyName sets the value for the field policyName
+func (e *ServicePrincipalIdentityPolicyAttachInput) SetPolicyName(policyName string) {
+	e.PolicyName = policyName
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalIdentityPolicyAttachInput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalIdentityPolicyAttachInput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalIdentityPolicyAttachInput) InitializeDefaults() {
+}
+
+// servicePrincipalIdentityPolicyAttachInputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalIdentityPolicyAttachInputAlias ServicePrincipalIdentityPolicyAttachInput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalIdentityPolicyAttachInput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalIdentityPolicyAttachInputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalIdentityPolicyAttachInput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalIdentityPolicyAttachInput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalIdentityPolicyAttachInput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalIdentityPolicyAttachInputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalIdentityPolicyAttachOutput creates a new ServicePrincipalIdentityPolicyAttachOutput
+func NewServicePrincipalIdentityPolicyAttachOutput() *ServicePrincipalIdentityPolicyAttachOutput {
+	s := &ServicePrincipalIdentityPolicyAttachOutput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalIdentityPolicyAttachOutput struct
+type ServicePrincipalIdentityPolicyAttachOutput struct {
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalIdentityPolicyAttachOutput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalIdentityPolicyAttachOutput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalIdentityPolicyAttachOutput) InitializeDefaults() {
+}
+
+// servicePrincipalIdentityPolicyAttachOutputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalIdentityPolicyAttachOutputAlias ServicePrincipalIdentityPolicyAttachOutput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalIdentityPolicyAttachOutput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalIdentityPolicyAttachOutputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalIdentityPolicyAttachOutput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalIdentityPolicyAttachOutput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalIdentityPolicyAttachOutput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalIdentityPolicyAttachOutputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalIdentityPolicyListInput creates a new ServicePrincipalIdentityPolicyListInput
+func NewServicePrincipalIdentityPolicyListInput() *ServicePrincipalIdentityPolicyListInput {
+	s := &ServicePrincipalIdentityPolicyListInput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalIdentityPolicyListInput struct
+type ServicePrincipalIdentityPolicyListInput struct {
+	Name string `json:"name,omitempty" yaml:"name,omitempty"`
+}
+
+// GetName returns the value for the field name
+func (e *ServicePrincipalIdentityPolicyListInput) GetName() string {
+	return e.Name
+}
+
+// SetName sets the value for the field name
+func (e *ServicePrincipalIdentityPolicyListInput) SetName(name string) {
+	e.Name = name
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalIdentityPolicyListInput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalIdentityPolicyListInput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalIdentityPolicyListInput) InitializeDefaults() {
+}
+
+// servicePrincipalIdentityPolicyListInputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalIdentityPolicyListInputAlias ServicePrincipalIdentityPolicyListInput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalIdentityPolicyListInput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalIdentityPolicyListInputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalIdentityPolicyListInput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalIdentityPolicyListInput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalIdentityPolicyListInput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalIdentityPolicyListInputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalIdentityPolicyListOutput creates a new ServicePrincipalIdentityPolicyListOutput
+func NewServicePrincipalIdentityPolicyListOutput() *ServicePrincipalIdentityPolicyListOutput {
+	s := &ServicePrincipalIdentityPolicyListOutput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalIdentityPolicyListOutput struct
+type ServicePrincipalIdentityPolicyListOutput struct {
+	Attachments []*IdentityPolicyAttachmentInfo `json:"attachments,omitempty" yaml:"attachments,omitempty"`
+}
+
+// GetAttachments returns the value for the field attachments
+func (e *ServicePrincipalIdentityPolicyListOutput) GetAttachments() []*IdentityPolicyAttachmentInfo {
+	return e.Attachments
+}
+
+// SetAttachments sets the value for the field attachments
+func (e *ServicePrincipalIdentityPolicyListOutput) SetAttachments(attachments []*IdentityPolicyAttachmentInfo) {
+	e.Attachments = attachments
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalIdentityPolicyListOutput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalIdentityPolicyListOutput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalIdentityPolicyListOutput) InitializeDefaults() {
+}
+
+// servicePrincipalIdentityPolicyListOutputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalIdentityPolicyListOutputAlias ServicePrincipalIdentityPolicyListOutput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalIdentityPolicyListOutput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalIdentityPolicyListOutputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalIdentityPolicyListOutput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalIdentityPolicyListOutput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalIdentityPolicyListOutput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalIdentityPolicyListOutputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalIdentityPolicyDetachInput creates a new ServicePrincipalIdentityPolicyDetachInput
+func NewServicePrincipalIdentityPolicyDetachInput() *ServicePrincipalIdentityPolicyDetachInput {
+	s := &ServicePrincipalIdentityPolicyDetachInput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalIdentityPolicyDetachInput struct
+type ServicePrincipalIdentityPolicyDetachInput struct {
+	Name       string `json:"name,omitempty" yaml:"name,omitempty"`
+	PolicyName string `json:"policyName,omitempty" yaml:"policyName,omitempty"`
+}
+
+// GetName returns the value for the field name
+func (e *ServicePrincipalIdentityPolicyDetachInput) GetName() string {
+	return e.Name
+}
+
+// SetName sets the value for the field name
+func (e *ServicePrincipalIdentityPolicyDetachInput) SetName(name string) {
+	e.Name = name
+}
+
+// GetPolicyName returns the value for the field policyName
+func (e *ServicePrincipalIdentityPolicyDetachInput) GetPolicyName() string {
+	return e.PolicyName
+}
+
+// SetPolicyName sets the value for the field policyName
+func (e *ServicePrincipalIdentityPolicyDetachInput) SetPolicyName(policyName string) {
+	e.PolicyName = policyName
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalIdentityPolicyDetachInput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalIdentityPolicyDetachInput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalIdentityPolicyDetachInput) InitializeDefaults() {
+}
+
+// servicePrincipalIdentityPolicyDetachInputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalIdentityPolicyDetachInputAlias ServicePrincipalIdentityPolicyDetachInput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalIdentityPolicyDetachInput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalIdentityPolicyDetachInputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalIdentityPolicyDetachInput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalIdentityPolicyDetachInput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalIdentityPolicyDetachInput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalIdentityPolicyDetachInputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalIdentityPolicyDetachOutput creates a new ServicePrincipalIdentityPolicyDetachOutput
+func NewServicePrincipalIdentityPolicyDetachOutput() *ServicePrincipalIdentityPolicyDetachOutput {
+	s := &ServicePrincipalIdentityPolicyDetachOutput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalIdentityPolicyDetachOutput struct
+type ServicePrincipalIdentityPolicyDetachOutput struct {
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalIdentityPolicyDetachOutput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalIdentityPolicyDetachOutput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalIdentityPolicyDetachOutput) InitializeDefaults() {
+}
+
+// servicePrincipalIdentityPolicyDetachOutputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalIdentityPolicyDetachOutputAlias ServicePrincipalIdentityPolicyDetachOutput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalIdentityPolicyDetachOutput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalIdentityPolicyDetachOutputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalIdentityPolicyDetachOutput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalIdentityPolicyDetachOutput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalIdentityPolicyDetachOutput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalIdentityPolicyDetachOutputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalSSHKeyCreateInput creates a new ServicePrincipalSSHKeyCreateInput
+func NewServicePrincipalSSHKeyCreateInput() *ServicePrincipalSSHKeyCreateInput {
+	s := &ServicePrincipalSSHKeyCreateInput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalSSHKeyCreateInput struct
+type ServicePrincipalSSHKeyCreateInput struct {
+	Name string `json:"name,omitempty" yaml:"name,omitempty"`
+	// the public key, in OpenSSH authorized_keys form
+	PublicKey string `json:"publicKey,omitempty" yaml:"publicKey,omitempty"`
+	// what to call this key, at most 160 characters. Absent derives it from the public key's own comment
+	Title *string `json:"title,omitempty" yaml:"title,omitempty"`
+}
+
+// GetName returns the value for the field name
+func (e *ServicePrincipalSSHKeyCreateInput) GetName() string {
+	return e.Name
+}
+
+// SetName sets the value for the field name
+func (e *ServicePrincipalSSHKeyCreateInput) SetName(name string) {
+	e.Name = name
+}
+
+// GetPublicKey returns the value for the field publicKey
+func (e *ServicePrincipalSSHKeyCreateInput) GetPublicKey() string {
+	return e.PublicKey
+}
+
+// SetPublicKey sets the value for the field publicKey
+func (e *ServicePrincipalSSHKeyCreateInput) SetPublicKey(publicKey string) {
+	e.PublicKey = publicKey
+}
+
+// GetTitle returns the value for the field title
+func (e *ServicePrincipalSSHKeyCreateInput) GetTitle() *string {
+	return e.Title
+}
+
+// SetTitle sets the value for the field title
+func (e *ServicePrincipalSSHKeyCreateInput) SetTitle(title *string) {
+	e.Title = title
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalSSHKeyCreateInput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalSSHKeyCreateInput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalSSHKeyCreateInput) InitializeDefaults() {
+}
+
+// servicePrincipalSSHKeyCreateInputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalSSHKeyCreateInputAlias ServicePrincipalSSHKeyCreateInput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalSSHKeyCreateInput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalSSHKeyCreateInputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalSSHKeyCreateInput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalSSHKeyCreateInput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalSSHKeyCreateInput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalSSHKeyCreateInputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalSSHKeyCreateOutput creates a new ServicePrincipalSSHKeyCreateOutput
+func NewServicePrincipalSSHKeyCreateOutput() *ServicePrincipalSSHKeyCreateOutput {
+	s := &ServicePrincipalSSHKeyCreateOutput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalSSHKeyCreateOutput struct
+type ServicePrincipalSSHKeyCreateOutput struct {
+	SshKey *UserSSHKey `json:"sshKey,omitempty" yaml:"sshKey,omitempty"`
+}
+
+// GetSshKey returns the value for the field sshKey
+func (e *ServicePrincipalSSHKeyCreateOutput) GetSshKey() *UserSSHKey {
+	return e.SshKey
+}
+
+// SetSshKey sets the value for the field sshKey
+func (e *ServicePrincipalSSHKeyCreateOutput) SetSshKey(sshKey *UserSSHKey) {
+	e.SshKey = sshKey
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalSSHKeyCreateOutput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalSSHKeyCreateOutput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalSSHKeyCreateOutput) InitializeDefaults() {
+}
+
+// servicePrincipalSSHKeyCreateOutputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalSSHKeyCreateOutputAlias ServicePrincipalSSHKeyCreateOutput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalSSHKeyCreateOutput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalSSHKeyCreateOutputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalSSHKeyCreateOutput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalSSHKeyCreateOutput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalSSHKeyCreateOutput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalSSHKeyCreateOutputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalSSHKeyListInput creates a new ServicePrincipalSSHKeyListInput
+func NewServicePrincipalSSHKeyListInput() *ServicePrincipalSSHKeyListInput {
+	s := &ServicePrincipalSSHKeyListInput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalSSHKeyListInput struct
+type ServicePrincipalSSHKeyListInput struct {
+	Name string `json:"name,omitempty" yaml:"name,omitempty"`
+}
+
+// GetName returns the value for the field name
+func (e *ServicePrincipalSSHKeyListInput) GetName() string {
+	return e.Name
+}
+
+// SetName sets the value for the field name
+func (e *ServicePrincipalSSHKeyListInput) SetName(name string) {
+	e.Name = name
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalSSHKeyListInput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalSSHKeyListInput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalSSHKeyListInput) InitializeDefaults() {
+}
+
+// servicePrincipalSSHKeyListInputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalSSHKeyListInputAlias ServicePrincipalSSHKeyListInput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalSSHKeyListInput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalSSHKeyListInputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalSSHKeyListInput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalSSHKeyListInput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalSSHKeyListInput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalSSHKeyListInputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalSSHKeyListOutput creates a new ServicePrincipalSSHKeyListOutput
+func NewServicePrincipalSSHKeyListOutput() *ServicePrincipalSSHKeyListOutput {
+	s := &ServicePrincipalSSHKeyListOutput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalSSHKeyListOutput struct
+type ServicePrincipalSSHKeyListOutput struct {
+	SshKeys []*UserSSHKey `json:"sshKeys,omitempty" yaml:"sshKeys,omitempty"`
+}
+
+// GetSshKeys returns the value for the field sshKeys
+func (e *ServicePrincipalSSHKeyListOutput) GetSshKeys() []*UserSSHKey {
+	return e.SshKeys
+}
+
+// SetSshKeys sets the value for the field sshKeys
+func (e *ServicePrincipalSSHKeyListOutput) SetSshKeys(sshKeys []*UserSSHKey) {
+	e.SshKeys = sshKeys
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalSSHKeyListOutput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalSSHKeyListOutput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalSSHKeyListOutput) InitializeDefaults() {
+}
+
+// servicePrincipalSSHKeyListOutputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalSSHKeyListOutputAlias ServicePrincipalSSHKeyListOutput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalSSHKeyListOutput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalSSHKeyListOutputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalSSHKeyListOutput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalSSHKeyListOutput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalSSHKeyListOutput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalSSHKeyListOutputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalSSHKeyDestroyInput creates a new ServicePrincipalSSHKeyDestroyInput
+func NewServicePrincipalSSHKeyDestroyInput() *ServicePrincipalSSHKeyDestroyInput {
+	s := &ServicePrincipalSSHKeyDestroyInput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalSSHKeyDestroyInput struct
+type ServicePrincipalSSHKeyDestroyInput struct {
+	Fingerprint string `json:"fingerprint,omitempty" yaml:"fingerprint,omitempty"`
+	Name        string `json:"name,omitempty" yaml:"name,omitempty"`
+}
+
+// GetFingerprint returns the value for the field fingerprint
+func (e *ServicePrincipalSSHKeyDestroyInput) GetFingerprint() string {
+	return e.Fingerprint
+}
+
+// SetFingerprint sets the value for the field fingerprint
+func (e *ServicePrincipalSSHKeyDestroyInput) SetFingerprint(fingerprint string) {
+	e.Fingerprint = fingerprint
+}
+
+// GetName returns the value for the field name
+func (e *ServicePrincipalSSHKeyDestroyInput) GetName() string {
+	return e.Name
+}
+
+// SetName sets the value for the field name
+func (e *ServicePrincipalSSHKeyDestroyInput) SetName(name string) {
+	e.Name = name
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalSSHKeyDestroyInput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalSSHKeyDestroyInput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalSSHKeyDestroyInput) InitializeDefaults() {
+}
+
+// servicePrincipalSSHKeyDestroyInputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalSSHKeyDestroyInputAlias ServicePrincipalSSHKeyDestroyInput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalSSHKeyDestroyInput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalSSHKeyDestroyInputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalSSHKeyDestroyInput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalSSHKeyDestroyInput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalSSHKeyDestroyInput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalSSHKeyDestroyInputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalSSHKeyDestroyOutput creates a new ServicePrincipalSSHKeyDestroyOutput
+func NewServicePrincipalSSHKeyDestroyOutput() *ServicePrincipalSSHKeyDestroyOutput {
+	s := &ServicePrincipalSSHKeyDestroyOutput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalSSHKeyDestroyOutput struct
+type ServicePrincipalSSHKeyDestroyOutput struct {
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalSSHKeyDestroyOutput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalSSHKeyDestroyOutput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalSSHKeyDestroyOutput) InitializeDefaults() {
+}
+
+// servicePrincipalSSHKeyDestroyOutputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalSSHKeyDestroyOutputAlias ServicePrincipalSSHKeyDestroyOutput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalSSHKeyDestroyOutput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalSSHKeyDestroyOutputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalSSHKeyDestroyOutput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalSSHKeyDestroyOutput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalSSHKeyDestroyOutput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalSSHKeyDestroyOutputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalSSHKeySetTitleInput creates a new ServicePrincipalSSHKeySetTitleInput
+func NewServicePrincipalSSHKeySetTitleInput() *ServicePrincipalSSHKeySetTitleInput {
+	s := &ServicePrincipalSSHKeySetTitleInput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalSSHKeySetTitleInput struct
+type ServicePrincipalSSHKeySetTitleInput struct {
+	Fingerprint string `json:"fingerprint,omitempty" yaml:"fingerprint,omitempty"`
+	Name        string `json:"name,omitempty" yaml:"name,omitempty"`
+	// absent clears it, so the title falls back to the public key's own comment
+	Title *string `json:"title,omitempty" yaml:"title,omitempty"`
+}
+
+// GetFingerprint returns the value for the field fingerprint
+func (e *ServicePrincipalSSHKeySetTitleInput) GetFingerprint() string {
+	return e.Fingerprint
+}
+
+// SetFingerprint sets the value for the field fingerprint
+func (e *ServicePrincipalSSHKeySetTitleInput) SetFingerprint(fingerprint string) {
+	e.Fingerprint = fingerprint
+}
+
+// GetName returns the value for the field name
+func (e *ServicePrincipalSSHKeySetTitleInput) GetName() string {
+	return e.Name
+}
+
+// SetName sets the value for the field name
+func (e *ServicePrincipalSSHKeySetTitleInput) SetName(name string) {
+	e.Name = name
+}
+
+// GetTitle returns the value for the field title
+func (e *ServicePrincipalSSHKeySetTitleInput) GetTitle() *string {
+	return e.Title
+}
+
+// SetTitle sets the value for the field title
+func (e *ServicePrincipalSSHKeySetTitleInput) SetTitle(title *string) {
+	e.Title = title
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalSSHKeySetTitleInput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalSSHKeySetTitleInput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalSSHKeySetTitleInput) InitializeDefaults() {
+}
+
+// servicePrincipalSSHKeySetTitleInputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalSSHKeySetTitleInputAlias ServicePrincipalSSHKeySetTitleInput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalSSHKeySetTitleInput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalSSHKeySetTitleInputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalSSHKeySetTitleInput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalSSHKeySetTitleInput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalSSHKeySetTitleInput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalSSHKeySetTitleInputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalSSHKeySetTitleOutput creates a new ServicePrincipalSSHKeySetTitleOutput
+func NewServicePrincipalSSHKeySetTitleOutput() *ServicePrincipalSSHKeySetTitleOutput {
+	s := &ServicePrincipalSSHKeySetTitleOutput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalSSHKeySetTitleOutput struct
+type ServicePrincipalSSHKeySetTitleOutput struct {
+	SshKey *UserSSHKey `json:"sshKey,omitempty" yaml:"sshKey,omitempty"`
+}
+
+// GetSshKey returns the value for the field sshKey
+func (e *ServicePrincipalSSHKeySetTitleOutput) GetSshKey() *UserSSHKey {
+	return e.SshKey
+}
+
+// SetSshKey sets the value for the field sshKey
+func (e *ServicePrincipalSSHKeySetTitleOutput) SetSshKey(sshKey *UserSSHKey) {
+	e.SshKey = sshKey
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalSSHKeySetTitleOutput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalSSHKeySetTitleOutput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalSSHKeySetTitleOutput) InitializeDefaults() {
+}
+
+// servicePrincipalSSHKeySetTitleOutputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalSSHKeySetTitleOutputAlias ServicePrincipalSSHKeySetTitleOutput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalSSHKeySetTitleOutput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalSSHKeySetTitleOutputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalSSHKeySetTitleOutput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalSSHKeySetTitleOutput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalSSHKeySetTitleOutput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalSSHKeySetTitleOutputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalGroupListInput creates a new ServicePrincipalGroupListInput
+func NewServicePrincipalGroupListInput() *ServicePrincipalGroupListInput {
+	s := &ServicePrincipalGroupListInput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalGroupListInput struct
+type ServicePrincipalGroupListInput struct {
+	Name string `json:"name,omitempty" yaml:"name,omitempty"`
+}
+
+// GetName returns the value for the field name
+func (e *ServicePrincipalGroupListInput) GetName() string {
+	return e.Name
+}
+
+// SetName sets the value for the field name
+func (e *ServicePrincipalGroupListInput) SetName(name string) {
+	e.Name = name
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalGroupListInput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalGroupListInput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalGroupListInput) InitializeDefaults() {
+}
+
+// servicePrincipalGroupListInputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalGroupListInputAlias ServicePrincipalGroupListInput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalGroupListInput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalGroupListInputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalGroupListInput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalGroupListInput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalGroupListInput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalGroupListInputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalGroupListOutput creates a new ServicePrincipalGroupListOutput
+func NewServicePrincipalGroupListOutput() *ServicePrincipalGroupListOutput {
+	s := &ServicePrincipalGroupListOutput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalGroupListOutput struct
+type ServicePrincipalGroupListOutput struct {
+	Groups []*GroupInformation `json:"groups,omitempty" yaml:"groups,omitempty"`
+}
+
+// GetGroups returns the value for the field groups
+func (e *ServicePrincipalGroupListOutput) GetGroups() []*GroupInformation {
+	return e.Groups
+}
+
+// SetGroups sets the value for the field groups
+func (e *ServicePrincipalGroupListOutput) SetGroups(groups []*GroupInformation) {
+	e.Groups = groups
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalGroupListOutput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalGroupListOutput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalGroupListOutput) InitializeDefaults() {
+}
+
+// servicePrincipalGroupListOutputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalGroupListOutputAlias ServicePrincipalGroupListOutput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalGroupListOutput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalGroupListOutputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalGroupListOutput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalGroupListOutput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalGroupListOutput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalGroupListOutputAlias(e)
 	return json.Marshal(alias)
 }
 
@@ -12084,7 +14047,7 @@ type GroupListInput struct {
 	// authored. Absent returns both, which is today's behaviour and keeps every
 	// existing caller correct
 	Managed *bool `json:"managed,omitempty" yaml:"managed,omitempty"`
-	// the managing service principal FQDN, e.g. "machinery.deployport.io", to
+	// the managing service's FQDN, e.g. "machinery.deployport.io", to
 	// return only that service's groups. Absent applies no service filter
 	ManagedByService *string `json:"managedByService,omitempty" yaml:"managedByService,omitempty"`
 }
@@ -12231,7 +14194,8 @@ func NewGroupMemberAddInput() *GroupMemberAddInput {
 // GroupMemberAddInput struct
 type GroupMemberAddInput struct {
 	GroupName string `json:"groupName,omitempty" yaml:"groupName,omitempty"`
-	Username  string `json:"username,omitempty" yaml:"username,omitempty"`
+	// the name of a user or a service principal
+	Name string `json:"name,omitempty" yaml:"name,omitempty"`
 }
 
 // GetGroupName returns the value for the field groupName
@@ -12244,14 +14208,14 @@ func (e *GroupMemberAddInput) SetGroupName(groupName string) {
 	e.GroupName = groupName
 }
 
-// GetUsername returns the value for the field username
-func (e *GroupMemberAddInput) GetUsername() string {
-	return e.Username
+// GetName returns the value for the field name
+func (e *GroupMemberAddInput) GetName() string {
+	return e.Name
 }
 
-// SetUsername sets the value for the field username
-func (e *GroupMemberAddInput) SetUsername(username string) {
-	e.Username = username
+// SetName sets the value for the field name
+func (e *GroupMemberAddInput) SetName(name string) {
+	e.Name = name
 }
 
 // StructPath returns StructPath
@@ -12333,7 +14297,8 @@ func NewGroupMemberRemoveInput() *GroupMemberRemoveInput {
 // GroupMemberRemoveInput struct
 type GroupMemberRemoveInput struct {
 	GroupName string `json:"groupName,omitempty" yaml:"groupName,omitempty"`
-	Username  string `json:"username,omitempty" yaml:"username,omitempty"`
+	// the name of a user or a service principal
+	Name string `json:"name,omitempty" yaml:"name,omitempty"`
 }
 
 // GetGroupName returns the value for the field groupName
@@ -12346,14 +14311,14 @@ func (e *GroupMemberRemoveInput) SetGroupName(groupName string) {
 	e.GroupName = groupName
 }
 
-// GetUsername returns the value for the field username
-func (e *GroupMemberRemoveInput) GetUsername() string {
-	return e.Username
+// GetName returns the value for the field name
+func (e *GroupMemberRemoveInput) GetName() string {
+	return e.Name
 }
 
-// SetUsername sets the value for the field username
-func (e *GroupMemberRemoveInput) SetUsername(username string) {
-	e.Username = username
+// SetName sets the value for the field name
+func (e *GroupMemberRemoveInput) SetName(name string) {
+	e.Name = name
 }
 
 // StructPath returns StructPath
@@ -12485,17 +14450,17 @@ func NewGroupMemberListOutput() *GroupMemberListOutput {
 
 // GroupMemberListOutput struct
 type GroupMemberListOutput struct {
-	Usernames []string `json:"usernames,omitempty" yaml:"usernames,omitempty"`
+	Members []*GroupMember `json:"members,omitempty" yaml:"members,omitempty"`
 }
 
-// GetUsernames returns the value for the field usernames
-func (e *GroupMemberListOutput) GetUsernames() []string {
-	return e.Usernames
+// GetMembers returns the value for the field members
+func (e *GroupMemberListOutput) GetMembers() []*GroupMember {
+	return e.Members
 }
 
-// SetUsernames sets the value for the field usernames
-func (e *GroupMemberListOutput) SetUsernames(usernames []string) {
-	e.Usernames = usernames
+// SetMembers sets the value for the field members
+func (e *GroupMemberListOutput) SetMembers(members []*GroupMember) {
+	e.Members = members
 }
 
 // StructPath returns StructPath
@@ -16387,6 +18352,34 @@ func (e ServiceCatalogGetServiceCatalogNotFoundError) MarshalJSON() ([]byte, err
 	return json.Marshal(alias)
 }
 
+// GroupMemberKind entity
+type GroupMemberKind string
+
+// GroupMemberKindUser = "user"
+const GroupMemberKindUser GroupMemberKind = "user"
+
+// GroupMemberKindServicePrincipal = "service-principal"
+const GroupMemberKindServicePrincipal GroupMemberKind = "service-principal"
+
+// String returns the string representation of the enum
+func (en GroupMemberKind) String() string {
+	return string(en)
+}
+
+// Optional returns the optional value
+func (en GroupMemberKind) Optional() *GroupMemberKind {
+	c := en
+	return &c
+}
+
+// GroupMemberKindAllConstants returns all constants in enum GroupMemberKind
+func GroupMemberKindAllConstants() []GroupMemberKind {
+	return []GroupMemberKind{
+		GroupMemberKindUser,
+		GroupMemberKindServicePrincipal,
+	}
+}
+
 // TrustStatementEffect entity
 // Effect of a trust-policy statement. Deny overrides Allow.
 type TrustStatementEffect string
@@ -16647,6 +18640,51 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 		"UserInformation",
 		clientruntime.TypeBuilder(func() clientruntime.Struct {
 			return NewUserInformation()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalInformation, err = pk.NewType(
+		"ServicePrincipalInformation",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalInformation()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalNotFoundError, err = pk.NewType(
+		"ServicePrincipalNotFoundError",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalNotFoundError()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathInvalidServicePrincipalNameError, err = pk.NewType(
+		"InvalidServicePrincipalNameError",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewInvalidServicePrincipalNameError()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathNameTakenError, err = pk.NewType(
+		"NameTakenError",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewNameTakenError()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathGroupMember, err = pk.NewType(
+		"GroupMember",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewGroupMember()
 		}),
 	)
 	if err != nil {
@@ -17543,24 +19581,6 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	if err != nil {
 		return nil, err
 	}
-	localSpecularMeta.structPathUserCreateInput, err = pk.NewType(
-		"UserCreateInput",
-		clientruntime.TypeBuilder(func() clientruntime.Struct {
-			return NewUserCreateInput()
-		}),
-	)
-	if err != nil {
-		return nil, err
-	}
-	localSpecularMeta.structPathUserCreateOutput, err = pk.NewType(
-		"UserCreateOutput",
-		clientruntime.TypeBuilder(func() clientruntime.Struct {
-			return NewUserCreateOutput()
-		}),
-	)
-	if err != nil {
-		return nil, err
-	}
 	localSpecularMeta.structPathUserGetInput, err = pk.NewType(
 		"UserGetInput",
 		clientruntime.TypeBuilder(func() clientruntime.Struct {
@@ -17925,6 +19945,294 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 		"UserGroupListOutput",
 		clientruntime.TypeBuilder(func() clientruntime.Struct {
 			return NewUserGroupListOutput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalCreateInput, err = pk.NewType(
+		"ServicePrincipalCreateInput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalCreateInput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalCreateOutput, err = pk.NewType(
+		"ServicePrincipalCreateOutput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalCreateOutput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalGetInput, err = pk.NewType(
+		"ServicePrincipalGetInput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalGetInput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalGetOutput, err = pk.NewType(
+		"ServicePrincipalGetOutput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalGetOutput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalDestroyInput, err = pk.NewType(
+		"ServicePrincipalDestroyInput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalDestroyInput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalDestroyOutput, err = pk.NewType(
+		"ServicePrincipalDestroyOutput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalDestroyOutput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalSetActiveInput, err = pk.NewType(
+		"ServicePrincipalSetActiveInput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalSetActiveInput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalSetActiveOutput, err = pk.NewType(
+		"ServicePrincipalSetActiveOutput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalSetActiveOutput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalListInput, err = pk.NewType(
+		"ServicePrincipalListInput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalListInput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalListOutput, err = pk.NewType(
+		"ServicePrincipalListOutput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalListOutput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalAccessKeyCreateInput, err = pk.NewType(
+		"ServicePrincipalAccessKeyCreateInput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalAccessKeyCreateInput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalAccessKeyCreateOutput, err = pk.NewType(
+		"ServicePrincipalAccessKeyCreateOutput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalAccessKeyCreateOutput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalAccessKeyListInput, err = pk.NewType(
+		"ServicePrincipalAccessKeyListInput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalAccessKeyListInput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalAccessKeyListOutput, err = pk.NewType(
+		"ServicePrincipalAccessKeyListOutput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalAccessKeyListOutput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalAccessKeyDestroyInput, err = pk.NewType(
+		"ServicePrincipalAccessKeyDestroyInput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalAccessKeyDestroyInput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalAccessKeyDestroyOutput, err = pk.NewType(
+		"ServicePrincipalAccessKeyDestroyOutput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalAccessKeyDestroyOutput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalIdentityPolicyAttachInput, err = pk.NewType(
+		"ServicePrincipalIdentityPolicyAttachInput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalIdentityPolicyAttachInput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalIdentityPolicyAttachOutput, err = pk.NewType(
+		"ServicePrincipalIdentityPolicyAttachOutput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalIdentityPolicyAttachOutput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalIdentityPolicyListInput, err = pk.NewType(
+		"ServicePrincipalIdentityPolicyListInput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalIdentityPolicyListInput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalIdentityPolicyListOutput, err = pk.NewType(
+		"ServicePrincipalIdentityPolicyListOutput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalIdentityPolicyListOutput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalIdentityPolicyDetachInput, err = pk.NewType(
+		"ServicePrincipalIdentityPolicyDetachInput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalIdentityPolicyDetachInput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalIdentityPolicyDetachOutput, err = pk.NewType(
+		"ServicePrincipalIdentityPolicyDetachOutput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalIdentityPolicyDetachOutput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalSSHKeyCreateInput, err = pk.NewType(
+		"ServicePrincipalSSHKeyCreateInput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalSSHKeyCreateInput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalSSHKeyCreateOutput, err = pk.NewType(
+		"ServicePrincipalSSHKeyCreateOutput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalSSHKeyCreateOutput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalSSHKeyListInput, err = pk.NewType(
+		"ServicePrincipalSSHKeyListInput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalSSHKeyListInput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalSSHKeyListOutput, err = pk.NewType(
+		"ServicePrincipalSSHKeyListOutput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalSSHKeyListOutput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalSSHKeyDestroyInput, err = pk.NewType(
+		"ServicePrincipalSSHKeyDestroyInput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalSSHKeyDestroyInput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalSSHKeyDestroyOutput, err = pk.NewType(
+		"ServicePrincipalSSHKeyDestroyOutput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalSSHKeyDestroyOutput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalSSHKeySetTitleInput, err = pk.NewType(
+		"ServicePrincipalSSHKeySetTitleInput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalSSHKeySetTitleInput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalSSHKeySetTitleOutput, err = pk.NewType(
+		"ServicePrincipalSSHKeySetTitleOutput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalSSHKeySetTitleOutput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalGroupListInput, err = pk.NewType(
+		"ServicePrincipalGroupListInput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalGroupListInput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalGroupListOutput, err = pk.NewType(
+		"ServicePrincipalGroupListOutput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalGroupListOutput()
 		}),
 	)
 	if err != nil {
@@ -19197,19 +21505,6 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	}
 	_ = resUser
 
-	op, err = resUser.NewOperation("Create")
-	if err != nil {
-		return nil, err
-	}
-
-	op.SetInput(SpecularMeta().UserCreateInputStruct())
-	op.SetOutput(SpecularMeta().UserCreateInputStruct())
-	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
-	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
-	op.RegisterProblemType(SpecularMeta().InvalidUsernameErrorStruct())
-
-	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
-
 	op, err = resUser.NewOperation("Get")
 	if err != nil {
 		return nil, err
@@ -19259,7 +21554,6 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetOutput(SpecularMeta().UserListInputStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
-	op.RegisterProblemType(SpecularMeta().InvalidUserFilterErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -19508,6 +21802,251 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().UserNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidUsernameErrorStruct())
+
+	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
+
+	resServicePrincipal, err := pk.NewResource("ServicePrincipal")
+	if err != nil {
+		return nil, err
+	}
+	_ = resServicePrincipal
+
+	op, err = resServicePrincipal.NewOperation("Create")
+	if err != nil {
+		return nil, err
+	}
+
+	op.SetInput(SpecularMeta().ServicePrincipalCreateInputStruct())
+	op.SetOutput(SpecularMeta().ServicePrincipalCreateInputStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(SpecularMeta().InvalidServicePrincipalNameErrorStruct())
+	op.RegisterProblemType(SpecularMeta().NameTakenErrorStruct())
+
+	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
+
+	op, err = resServicePrincipal.NewOperation("Get")
+	if err != nil {
+		return nil, err
+	}
+
+	op.SetInput(SpecularMeta().ServicePrincipalGetInputStruct())
+	op.SetOutput(SpecularMeta().ServicePrincipalGetInputStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(SpecularMeta().ServicePrincipalNotFoundErrorStruct())
+
+	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
+
+	op, err = resServicePrincipal.NewOperation("Destroy")
+	if err != nil {
+		return nil, err
+	}
+
+	op.SetInput(SpecularMeta().ServicePrincipalDestroyInputStruct())
+	op.SetOutput(SpecularMeta().ServicePrincipalDestroyInputStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(SpecularMeta().IdentityInUseErrorStruct())
+	op.RegisterProblemType(SpecularMeta().ServicePrincipalNotFoundErrorStruct())
+
+	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
+
+	op, err = resServicePrincipal.NewOperation("SetActive")
+	if err != nil {
+		return nil, err
+	}
+
+	op.SetInput(SpecularMeta().ServicePrincipalSetActiveInputStruct())
+	op.SetOutput(SpecularMeta().ServicePrincipalSetActiveInputStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(SpecularMeta().ServicePrincipalNotFoundErrorStruct())
+	op.RegisterProblemType(SpecularMeta().CannotDisableSelfErrorStruct())
+
+	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
+
+	op, err = resServicePrincipal.NewOperation("List")
+	if err != nil {
+		return nil, err
+	}
+
+	op.SetInput(SpecularMeta().ServicePrincipalListInputStruct())
+	op.SetOutput(SpecularMeta().ServicePrincipalListInputStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(SpecularMeta().InvalidUserFilterErrorStruct())
+
+	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
+	// subresource ServicePrincipalAccessKey
+	resServicePrincipalAccessKey, err := resServicePrincipal.NewSubResource("AccessKey")
+	if err != nil {
+		return nil, err
+	}
+	_ = resServicePrincipalAccessKey
+
+	op, err = resServicePrincipalAccessKey.NewOperation("Create")
+	if err != nil {
+		return nil, err
+	}
+
+	op.SetInput(SpecularMeta().ServicePrincipalAccessKeyCreateInputStruct())
+	op.SetOutput(SpecularMeta().ServicePrincipalAccessKeyCreateInputStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(SpecularMeta().ServicePrincipalNotFoundErrorStruct())
+
+	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
+
+	op, err = resServicePrincipalAccessKey.NewOperation("List")
+	if err != nil {
+		return nil, err
+	}
+
+	op.SetInput(SpecularMeta().ServicePrincipalAccessKeyListInputStruct())
+	op.SetOutput(SpecularMeta().ServicePrincipalAccessKeyListInputStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(SpecularMeta().ServicePrincipalNotFoundErrorStruct())
+
+	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
+
+	op, err = resServicePrincipalAccessKey.NewOperation("Destroy")
+	if err != nil {
+		return nil, err
+	}
+
+	op.SetInput(SpecularMeta().ServicePrincipalAccessKeyDestroyInputStruct())
+	op.SetOutput(SpecularMeta().ServicePrincipalAccessKeyDestroyInputStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+
+	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
+
+	// subresource ServicePrincipalIdentityPolicy
+	resServicePrincipalIdentityPolicy, err := resServicePrincipal.NewSubResource("IdentityPolicy")
+	if err != nil {
+		return nil, err
+	}
+	_ = resServicePrincipalIdentityPolicy
+
+	op, err = resServicePrincipalIdentityPolicy.NewOperation("Attach")
+	if err != nil {
+		return nil, err
+	}
+
+	op.SetInput(SpecularMeta().ServicePrincipalIdentityPolicyAttachInputStruct())
+	op.SetOutput(SpecularMeta().ServicePrincipalIdentityPolicyAttachInputStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(SpecularMeta().PolicyNotFoundErrorStruct())
+	op.RegisterProblemType(SpecularMeta().ServicePrincipalNotFoundErrorStruct())
+
+	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
+
+	op, err = resServicePrincipalIdentityPolicy.NewOperation("List")
+	if err != nil {
+		return nil, err
+	}
+
+	op.SetInput(SpecularMeta().ServicePrincipalIdentityPolicyListInputStruct())
+	op.SetOutput(SpecularMeta().ServicePrincipalIdentityPolicyListInputStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+
+	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
+
+	op, err = resServicePrincipalIdentityPolicy.NewOperation("Detach")
+	if err != nil {
+		return nil, err
+	}
+
+	op.SetInput(SpecularMeta().ServicePrincipalIdentityPolicyDetachInputStruct())
+	op.SetOutput(SpecularMeta().ServicePrincipalIdentityPolicyDetachInputStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(SpecularMeta().PolicyNotFoundErrorStruct())
+
+	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
+
+	// subresource ServicePrincipalSSHKey
+	resServicePrincipalSSHKey, err := resServicePrincipal.NewSubResource("SSHKey")
+	if err != nil {
+		return nil, err
+	}
+	_ = resServicePrincipalSSHKey
+
+	op, err = resServicePrincipalSSHKey.NewOperation("Create")
+	if err != nil {
+		return nil, err
+	}
+
+	op.SetInput(SpecularMeta().ServicePrincipalSSHKeyCreateInputStruct())
+	op.SetOutput(SpecularMeta().ServicePrincipalSSHKeyCreateInputStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(SpecularMeta().ServicePrincipalNotFoundErrorStruct())
+	op.RegisterProblemType(SpecularMeta().InvalidSSHPublicKeyErrorStruct())
+	op.RegisterProblemType(SpecularMeta().InvalidSSHKeyTitleErrorStruct())
+	op.RegisterProblemType(SpecularMeta().SSHKeyAlreadyExistsErrorStruct())
+
+	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
+
+	op, err = resServicePrincipalSSHKey.NewOperation("List")
+	if err != nil {
+		return nil, err
+	}
+
+	op.SetInput(SpecularMeta().ServicePrincipalSSHKeyListInputStruct())
+	op.SetOutput(SpecularMeta().ServicePrincipalSSHKeyListInputStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+
+	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
+
+	op, err = resServicePrincipalSSHKey.NewOperation("Destroy")
+	if err != nil {
+		return nil, err
+	}
+
+	op.SetInput(SpecularMeta().ServicePrincipalSSHKeyDestroyInputStruct())
+	op.SetOutput(SpecularMeta().ServicePrincipalSSHKeyDestroyInputStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+
+	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
+
+	op, err = resServicePrincipalSSHKey.NewOperation("SetTitle")
+	if err != nil {
+		return nil, err
+	}
+
+	op.SetInput(SpecularMeta().ServicePrincipalSSHKeySetTitleInputStruct())
+	op.SetOutput(SpecularMeta().ServicePrincipalSSHKeySetTitleInputStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(SpecularMeta().InvalidSSHKeyTitleErrorStruct())
+
+	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
+
+	// subresource ServicePrincipalGroup
+	resServicePrincipalGroup, err := resServicePrincipal.NewSubResource("Group")
+	if err != nil {
+		return nil, err
+	}
+	_ = resServicePrincipalGroup
+
+	op, err = resServicePrincipalGroup.NewOperation("List")
+	if err != nil {
+		return nil, err
+	}
+
+	op.SetInput(SpecularMeta().ServicePrincipalGroupListInputStruct())
+	op.SetOutput(SpecularMeta().ServicePrincipalGroupListInputStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(SpecularMeta().ServicePrincipalNotFoundErrorStruct())
+	op.RegisterProblemType(SpecularMeta().InvalidServicePrincipalNameErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -20670,7 +23209,6 @@ type UserResourceClient struct {
 	SSHKey          *UserSSHKeyResourceClient
 	GitHubKeySource *UserGitHubKeySourceResourceClient
 	Group           *UserGroupResourceClient
-	create          *clientruntime.Operation
 	get             *clientruntime.Operation
 	destroy         *clientruntime.Operation
 	setActive       *clientruntime.Operation
@@ -20708,27 +23246,12 @@ func newUserResourceClient(
 	if err != nil {
 		return nil, err
 	}
-	r.create = res.FindOperation("Create")
 	r.get = res.FindOperation("Get")
 	r.destroy = res.FindOperation("Destroy")
 	r.setActive = res.FindOperation("SetActive")
 	r.list = res.FindOperation("List")
 	r.memberAccounts = res.FindOperation("MemberAccounts")
 	return r, nil
-}
-
-// Create - Creates a new user with the given username in the current account
-// Requires permission action iam:CreateUser over resource iam:User(<username>)
-func (res *UserResourceClient) Create(ctx context.Context, input *UserCreateInput) (*UserCreateOutput, error) {
-	o, err := res.transport.Execute(ctx, &clientruntime.Request{
-		Operation: res.create,
-		Input:     input,
-	})
-	if err != nil {
-		return nil, err
-	}
-	output := o.(*UserCreateOutput)
-	return output, nil
 }
 
 // Get - Returns information about the current user or the user with the given username
@@ -21134,6 +23657,372 @@ func (res *UserGroupResourceClient) List(ctx context.Context, input *UserGroupLi
 		return nil, err
 	}
 	output := o.(*UserGroupListOutput)
+	return output, nil
+}
+
+// ServicePrincipalResourceClient is the ServicePrincipalResourceClient resource client
+type ServicePrincipalResourceClient struct {
+	transport      clientruntime.Transport
+	res            *clientruntime.Resource
+	AccessKey      *ServicePrincipalAccessKeyResourceClient
+	IdentityPolicy *ServicePrincipalIdentityPolicyResourceClient
+	SSHKey         *ServicePrincipalSSHKeyResourceClient
+	Group          *ServicePrincipalGroupResourceClient
+	create         *clientruntime.Operation
+	get            *clientruntime.Operation
+	destroy        *clientruntime.Operation
+	setActive      *clientruntime.Operation
+	list           *clientruntime.Operation
+}
+
+func newServicePrincipalResourceClient(
+	transport clientruntime.Transport,
+	finder clientruntime.ResourceFinder,
+) (*ServicePrincipalResourceClient, error) {
+	res := finder.FindResource("ServicePrincipal")
+	r := &ServicePrincipalResourceClient{
+		transport: transport,
+		res:       res,
+	}
+	var err error
+	r.AccessKey, err = newServicePrincipalAccessKeyResourceClient(transport, res)
+	if err != nil {
+		return nil, err
+	}
+	r.IdentityPolicy, err = newServicePrincipalIdentityPolicyResourceClient(transport, res)
+	if err != nil {
+		return nil, err
+	}
+	r.SSHKey, err = newServicePrincipalSSHKeyResourceClient(transport, res)
+	if err != nil {
+		return nil, err
+	}
+	r.Group, err = newServicePrincipalGroupResourceClient(transport, res)
+	if err != nil {
+		return nil, err
+	}
+	r.create = res.FindOperation("Create")
+	r.get = res.FindOperation("Get")
+	r.destroy = res.FindOperation("Destroy")
+	r.setActive = res.FindOperation("SetActive")
+	r.list = res.FindOperation("List")
+	return r, nil
+}
+
+// Create - Creates a service principal
+// Requires permission action iam:CreateServicePrincipal over resource iam:ServicePrincipal(<name>)
+func (res *ServicePrincipalResourceClient) Create(ctx context.Context, input *ServicePrincipalCreateInput) (*ServicePrincipalCreateOutput, error) {
+	o, err := res.transport.Execute(ctx, &clientruntime.Request{
+		Operation: res.create,
+		Input:     input,
+	})
+	if err != nil {
+		return nil, err
+	}
+	output := o.(*ServicePrincipalCreateOutput)
+	return output, nil
+}
+
+// Get - Returns one service principal
+// Requires permission action iam:GetServicePrincipal over resource iam:ServicePrincipal(<name>)
+func (res *ServicePrincipalResourceClient) Get(ctx context.Context, input *ServicePrincipalGetInput) (*ServicePrincipalGetOutput, error) {
+	o, err := res.transport.Execute(ctx, &clientruntime.Request{
+		Operation: res.get,
+		Input:     input,
+	})
+	if err != nil {
+		return nil, err
+	}
+	output := o.(*ServicePrincipalGetOutput)
+	return output, nil
+}
+
+// Destroy - Destroys a service principal, its access keys, its SSH keys and its memberships
+// Requires permission action iam:DeleteServicePrincipal over resource iam:ServicePrincipal(<name>)
+func (res *ServicePrincipalResourceClient) Destroy(ctx context.Context, input *ServicePrincipalDestroyInput) (*ServicePrincipalDestroyOutput, error) {
+	o, err := res.transport.Execute(ctx, &clientruntime.Request{
+		Operation: res.destroy,
+		Input:     input,
+	})
+	if err != nil {
+		return nil, err
+	}
+	output := o.(*ServicePrincipalDestroyOutput)
+	return output, nil
+}
+
+// SetActive - Suspends or restores a service principal. Suspended, it cannot authenticate and its credentials are inert until it is restored
+// Requires permission action iam:DisableServicePrincipal (active:false) or iam:EnableServicePrincipal (active:true) over resource iam:ServicePrincipal(<name>)
+func (res *ServicePrincipalResourceClient) SetActive(ctx context.Context, input *ServicePrincipalSetActiveInput) (*ServicePrincipalSetActiveOutput, error) {
+	o, err := res.transport.Execute(ctx, &clientruntime.Request{
+		Operation: res.setActive,
+		Input:     input,
+	})
+	if err != nil {
+		return nil, err
+	}
+	output := o.(*ServicePrincipalSetActiveOutput)
+	return output, nil
+}
+
+// List - Returns the service principals in the current account
+// Requires permission action iam:ListServicePrincipals over resource iam:ServicePrincipal
+func (res *ServicePrincipalResourceClient) List(ctx context.Context, input *ServicePrincipalListInput) (*ServicePrincipalListOutput, error) {
+	o, err := res.transport.Execute(ctx, &clientruntime.Request{
+		Operation: res.list,
+		Input:     input,
+	})
+	if err != nil {
+		return nil, err
+	}
+	output := o.(*ServicePrincipalListOutput)
+	return output, nil
+}
+
+// ServicePrincipalAccessKeyResourceClient is the ServicePrincipalAccessKeyResourceClient resource client
+type ServicePrincipalAccessKeyResourceClient struct {
+	transport clientruntime.Transport
+	res       *clientruntime.Resource
+	create    *clientruntime.Operation
+	list      *clientruntime.Operation
+	destroy   *clientruntime.Operation
+}
+
+func newServicePrincipalAccessKeyResourceClient(
+	transport clientruntime.Transport,
+	finder clientruntime.ResourceFinder,
+) (*ServicePrincipalAccessKeyResourceClient, error) {
+	res := finder.FindResource("AccessKey")
+	r := &ServicePrincipalAccessKeyResourceClient{
+		transport: transport,
+		res:       res,
+	}
+	r.create = res.FindOperation("Create")
+	r.list = res.FindOperation("List")
+	r.destroy = res.FindOperation("Destroy")
+	return r, nil
+}
+
+// Create - Creates an access key for the service principal
+// Requires permission action iam:CreateServicePrincipalAccessKey over resource iam:ServicePrincipal(<name>).AccessKey
+func (res *ServicePrincipalAccessKeyResourceClient) Create(ctx context.Context, input *ServicePrincipalAccessKeyCreateInput) (*ServicePrincipalAccessKeyCreateOutput, error) {
+	o, err := res.transport.Execute(ctx, &clientruntime.Request{
+		Operation: res.create,
+		Input:     input,
+	})
+	if err != nil {
+		return nil, err
+	}
+	output := o.(*ServicePrincipalAccessKeyCreateOutput)
+	return output, nil
+}
+
+// List - Returns the service principal's access keys
+// Requires permission action iam:ListServicePrincipalAccessKeys over resource iam:ServicePrincipal(<name>)
+func (res *ServicePrincipalAccessKeyResourceClient) List(ctx context.Context, input *ServicePrincipalAccessKeyListInput) (*ServicePrincipalAccessKeyListOutput, error) {
+	o, err := res.transport.Execute(ctx, &clientruntime.Request{
+		Operation: res.list,
+		Input:     input,
+	})
+	if err != nil {
+		return nil, err
+	}
+	output := o.(*ServicePrincipalAccessKeyListOutput)
+	return output, nil
+}
+
+// Destroy - Destroys one of the service principal's access keys
+// Requires permission action iam:DestroyServicePrincipalAccessKey over resource iam:ServicePrincipal(<name>).AccessKey(<accessKeyID>)
+func (res *ServicePrincipalAccessKeyResourceClient) Destroy(ctx context.Context, input *ServicePrincipalAccessKeyDestroyInput) (*ServicePrincipalAccessKeyDestroyOutput, error) {
+	o, err := res.transport.Execute(ctx, &clientruntime.Request{
+		Operation: res.destroy,
+		Input:     input,
+	})
+	if err != nil {
+		return nil, err
+	}
+	output := o.(*ServicePrincipalAccessKeyDestroyOutput)
+	return output, nil
+}
+
+// ServicePrincipalIdentityPolicyResourceClient is the ServicePrincipalIdentityPolicyResourceClient resource client
+type ServicePrincipalIdentityPolicyResourceClient struct {
+	transport clientruntime.Transport
+	res       *clientruntime.Resource
+	attach    *clientruntime.Operation
+	list      *clientruntime.Operation
+	detach    *clientruntime.Operation
+}
+
+func newServicePrincipalIdentityPolicyResourceClient(
+	transport clientruntime.Transport,
+	finder clientruntime.ResourceFinder,
+) (*ServicePrincipalIdentityPolicyResourceClient, error) {
+	res := finder.FindResource("IdentityPolicy")
+	r := &ServicePrincipalIdentityPolicyResourceClient{
+		transport: transport,
+		res:       res,
+	}
+	r.attach = res.FindOperation("Attach")
+	r.list = res.FindOperation("List")
+	r.detach = res.FindOperation("Detach")
+	return r, nil
+}
+
+// Attach - Attaches an identity policy to the service principal
+// Requires permission action iam:AttachServicePrincipalIdentityPolicy over resource iam:ServicePrincipal(<name>).IdentityPolicy(<policyName>)
+func (res *ServicePrincipalIdentityPolicyResourceClient) Attach(ctx context.Context, input *ServicePrincipalIdentityPolicyAttachInput) (*ServicePrincipalIdentityPolicyAttachOutput, error) {
+	o, err := res.transport.Execute(ctx, &clientruntime.Request{
+		Operation: res.attach,
+		Input:     input,
+	})
+	if err != nil {
+		return nil, err
+	}
+	output := o.(*ServicePrincipalIdentityPolicyAttachOutput)
+	return output, nil
+}
+
+// List - Returns the identity policies attached to the service principal
+// Requires permission action iam:ListServicePrincipalPolicies over resource iam:ServicePrincipal(<name>).IdentityPolicy
+func (res *ServicePrincipalIdentityPolicyResourceClient) List(ctx context.Context, input *ServicePrincipalIdentityPolicyListInput) (*ServicePrincipalIdentityPolicyListOutput, error) {
+	o, err := res.transport.Execute(ctx, &clientruntime.Request{
+		Operation: res.list,
+		Input:     input,
+	})
+	if err != nil {
+		return nil, err
+	}
+	output := o.(*ServicePrincipalIdentityPolicyListOutput)
+	return output, nil
+}
+
+// Detach - Detaches an identity policy from the service principal
+// Requires permission action iam:DetachServicePrincipalIdentityPolicy over resource iam:ServicePrincipal(<name>).IdentityPolicy(<policyName>)
+func (res *ServicePrincipalIdentityPolicyResourceClient) Detach(ctx context.Context, input *ServicePrincipalIdentityPolicyDetachInput) (*ServicePrincipalIdentityPolicyDetachOutput, error) {
+	o, err := res.transport.Execute(ctx, &clientruntime.Request{
+		Operation: res.detach,
+		Input:     input,
+	})
+	if err != nil {
+		return nil, err
+	}
+	output := o.(*ServicePrincipalIdentityPolicyDetachOutput)
+	return output, nil
+}
+
+// ServicePrincipalSSHKeyResourceClient is the ServicePrincipalSSHKeyResourceClient resource client
+type ServicePrincipalSSHKeyResourceClient struct {
+	transport clientruntime.Transport
+	res       *clientruntime.Resource
+	create    *clientruntime.Operation
+	list      *clientruntime.Operation
+	destroy   *clientruntime.Operation
+	setTitle  *clientruntime.Operation
+}
+
+func newServicePrincipalSSHKeyResourceClient(
+	transport clientruntime.Transport,
+	finder clientruntime.ResourceFinder,
+) (*ServicePrincipalSSHKeyResourceClient, error) {
+	res := finder.FindResource("SSHKey")
+	r := &ServicePrincipalSSHKeyResourceClient{
+		transport: transport,
+		res:       res,
+	}
+	r.create = res.FindOperation("Create")
+	r.list = res.FindOperation("List")
+	r.destroy = res.FindOperation("Destroy")
+	r.setTitle = res.FindOperation("SetTitle")
+	return r, nil
+}
+
+// Create - Adds a public key to the service principal
+// Requires permission action iam:CreateServicePrincipalSSHKey over resource iam:ServicePrincipal(<name>).SSHKey
+func (res *ServicePrincipalSSHKeyResourceClient) Create(ctx context.Context, input *ServicePrincipalSSHKeyCreateInput) (*ServicePrincipalSSHKeyCreateOutput, error) {
+	o, err := res.transport.Execute(ctx, &clientruntime.Request{
+		Operation: res.create,
+		Input:     input,
+	})
+	if err != nil {
+		return nil, err
+	}
+	output := o.(*ServicePrincipalSSHKeyCreateOutput)
+	return output, nil
+}
+
+// List - Returns the service principal's SSH keys in this account
+// Requires permission action iam:ListServicePrincipalSSHKeys over resource iam:ServicePrincipal(<name>)
+func (res *ServicePrincipalSSHKeyResourceClient) List(ctx context.Context, input *ServicePrincipalSSHKeyListInput) (*ServicePrincipalSSHKeyListOutput, error) {
+	o, err := res.transport.Execute(ctx, &clientruntime.Request{
+		Operation: res.list,
+		Input:     input,
+	})
+	if err != nil {
+		return nil, err
+	}
+	output := o.(*ServicePrincipalSSHKeyListOutput)
+	return output, nil
+}
+
+// Destroy - Removes one of the service principal's SSH keys
+// Requires permission action iam:DeleteServicePrincipalSSHKey over resource iam:ServicePrincipal(<name>).SSHKey(<fingerprint>)
+func (res *ServicePrincipalSSHKeyResourceClient) Destroy(ctx context.Context, input *ServicePrincipalSSHKeyDestroyInput) (*ServicePrincipalSSHKeyDestroyOutput, error) {
+	o, err := res.transport.Execute(ctx, &clientruntime.Request{
+		Operation: res.destroy,
+		Input:     input,
+	})
+	if err != nil {
+		return nil, err
+	}
+	output := o.(*ServicePrincipalSSHKeyDestroyOutput)
+	return output, nil
+}
+
+// SetTitle - Sets or clears the title of one of the service principal's keys
+// Requires permission action iam:CreateServicePrincipalSSHKey over resource iam:ServicePrincipal(<name>).SSHKey(<fingerprint>)
+func (res *ServicePrincipalSSHKeyResourceClient) SetTitle(ctx context.Context, input *ServicePrincipalSSHKeySetTitleInput) (*ServicePrincipalSSHKeySetTitleOutput, error) {
+	o, err := res.transport.Execute(ctx, &clientruntime.Request{
+		Operation: res.setTitle,
+		Input:     input,
+	})
+	if err != nil {
+		return nil, err
+	}
+	output := o.(*ServicePrincipalSSHKeySetTitleOutput)
+	return output, nil
+}
+
+// ServicePrincipalGroupResourceClient is the ServicePrincipalGroupResourceClient resource client
+type ServicePrincipalGroupResourceClient struct {
+	transport clientruntime.Transport
+	res       *clientruntime.Resource
+	list      *clientruntime.Operation
+}
+
+func newServicePrincipalGroupResourceClient(
+	transport clientruntime.Transport,
+	finder clientruntime.ResourceFinder,
+) (*ServicePrincipalGroupResourceClient, error) {
+	res := finder.FindResource("Group")
+	r := &ServicePrincipalGroupResourceClient{
+		transport: transport,
+		res:       res,
+	}
+	r.list = res.FindOperation("List")
+	return r, nil
+}
+
+// List - Requires permission action iam:ListGroups over resource iam:Group
+func (res *ServicePrincipalGroupResourceClient) List(ctx context.Context, input *ServicePrincipalGroupListInput) (*ServicePrincipalGroupListOutput, error) {
+	o, err := res.transport.Execute(ctx, &clientruntime.Request{
+		Operation: res.list,
+		Input:     input,
+	})
+	if err != nil {
+		return nil, err
+	}
+	output := o.(*ServicePrincipalGroupListOutput)
 	return output, nil
 }
 
@@ -21570,7 +24459,7 @@ func newGroupMemberResourceClient(
 	return r, nil
 }
 
-// Add - Adds a user to the group.
+// Add - Adds a user or a service principal to the group. Names are unique across both in an account.
 // Requires permission action iam:AddGroupMember over resource iam:Group(<name>)
 func (res *GroupMemberResourceClient) Add(ctx context.Context, input *GroupMemberAddInput) (*GroupMemberAddOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
@@ -21584,7 +24473,7 @@ func (res *GroupMemberResourceClient) Add(ctx context.Context, input *GroupMembe
 	return output, nil
 }
 
-// Remove - Removes a user from the group.
+// Remove - Removes a user or a service principal from the group.
 // Requires permission action iam:RemoveGroupMember over resource iam:Group(<name>)
 func (res *GroupMemberResourceClient) Remove(ctx context.Context, input *GroupMemberRemoveInput) (*GroupMemberRemoveOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
@@ -21598,7 +24487,7 @@ func (res *GroupMemberResourceClient) Remove(ctx context.Context, input *GroupMe
 	return output, nil
 }
 
-// List - Lists the usernames of a group's members.
+// List - Lists a group's members, users and service principals.
 // Requires permission action iam:ListGroups over resource iam:Group(<name>)
 func (res *GroupMemberResourceClient) List(ctx context.Context, input *GroupMemberListInput) (*GroupMemberListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
@@ -22319,8 +25208,10 @@ type Client struct {
 	Account *AccountResourceClient
 	// Region operations
 	Region *RegionResourceClient
-	// User operations
+	// User - A person. A user arrives through SSO sign-in or an invitation, so the API creates none
 	User *UserResourceClient
+	// ServicePrincipal - A non-person identity. It never signs in with SSO; it authenticates with access keys
+	ServicePrincipal *ServicePrincipalResourceClient
 	// Role operations
 	Role *RoleResourceClient
 	// Group operations
@@ -22409,6 +25300,10 @@ func NewClient(options ...clientruntime.Option) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
+	c.ServicePrincipal, err = newServicePrincipalResourceClient(transport, pk)
+	if err != nil {
+		return nil, err
+	}
 	c.Role, err = newRoleResourceClient(transport, pk)
 	if err != nil {
 		return nil, err
@@ -22474,6 +25369,11 @@ type SpecularMetaInfo struct {
 	structPathUserInformationSSO                                          *clientruntime.StructDefinition
 	structPathManagedByService                                            *clientruntime.StructDefinition
 	structPathUserInformation                                             *clientruntime.StructDefinition
+	structPathServicePrincipalInformation                                 *clientruntime.StructDefinition
+	structPathServicePrincipalNotFoundError                               *clientruntime.StructDefinition
+	structPathInvalidServicePrincipalNameError                            *clientruntime.StructDefinition
+	structPathNameTakenError                                              *clientruntime.StructDefinition
+	structPathGroupMember                                                 *clientruntime.StructDefinition
 	structPathRoleInformation                                             *clientruntime.StructDefinition
 	structPathGroupInformation                                            *clientruntime.StructDefinition
 	structPathCredentials                                                 *clientruntime.StructDefinition
@@ -22573,8 +25473,6 @@ type SpecularMetaInfo struct {
 	structPathGitHubUserNotFoundError                                     *clientruntime.StructDefinition
 	structPathGitHubKeyLimitError                                         *clientruntime.StructDefinition
 	structPathGitHubUnavailableError                                      *clientruntime.StructDefinition
-	structPathUserCreateInput                                             *clientruntime.StructDefinition
-	structPathUserCreateOutput                                            *clientruntime.StructDefinition
 	structPathUserGetInput                                                *clientruntime.StructDefinition
 	structPathUserGetOutput                                               *clientruntime.StructDefinition
 	structPathUserGetUserNotAvailableError                                *clientruntime.StructDefinition
@@ -22616,6 +25514,38 @@ type SpecularMetaInfo struct {
 	structPathUserGitHubKeySourceRemoveOutput                             *clientruntime.StructDefinition
 	structPathUserGroupListInput                                          *clientruntime.StructDefinition
 	structPathUserGroupListOutput                                         *clientruntime.StructDefinition
+	structPathServicePrincipalCreateInput                                 *clientruntime.StructDefinition
+	structPathServicePrincipalCreateOutput                                *clientruntime.StructDefinition
+	structPathServicePrincipalGetInput                                    *clientruntime.StructDefinition
+	structPathServicePrincipalGetOutput                                   *clientruntime.StructDefinition
+	structPathServicePrincipalDestroyInput                                *clientruntime.StructDefinition
+	structPathServicePrincipalDestroyOutput                               *clientruntime.StructDefinition
+	structPathServicePrincipalSetActiveInput                              *clientruntime.StructDefinition
+	structPathServicePrincipalSetActiveOutput                             *clientruntime.StructDefinition
+	structPathServicePrincipalListInput                                   *clientruntime.StructDefinition
+	structPathServicePrincipalListOutput                                  *clientruntime.StructDefinition
+	structPathServicePrincipalAccessKeyCreateInput                        *clientruntime.StructDefinition
+	structPathServicePrincipalAccessKeyCreateOutput                       *clientruntime.StructDefinition
+	structPathServicePrincipalAccessKeyListInput                          *clientruntime.StructDefinition
+	structPathServicePrincipalAccessKeyListOutput                         *clientruntime.StructDefinition
+	structPathServicePrincipalAccessKeyDestroyInput                       *clientruntime.StructDefinition
+	structPathServicePrincipalAccessKeyDestroyOutput                      *clientruntime.StructDefinition
+	structPathServicePrincipalIdentityPolicyAttachInput                   *clientruntime.StructDefinition
+	structPathServicePrincipalIdentityPolicyAttachOutput                  *clientruntime.StructDefinition
+	structPathServicePrincipalIdentityPolicyListInput                     *clientruntime.StructDefinition
+	structPathServicePrincipalIdentityPolicyListOutput                    *clientruntime.StructDefinition
+	structPathServicePrincipalIdentityPolicyDetachInput                   *clientruntime.StructDefinition
+	structPathServicePrincipalIdentityPolicyDetachOutput                  *clientruntime.StructDefinition
+	structPathServicePrincipalSSHKeyCreateInput                           *clientruntime.StructDefinition
+	structPathServicePrincipalSSHKeyCreateOutput                          *clientruntime.StructDefinition
+	structPathServicePrincipalSSHKeyListInput                             *clientruntime.StructDefinition
+	structPathServicePrincipalSSHKeyListOutput                            *clientruntime.StructDefinition
+	structPathServicePrincipalSSHKeyDestroyInput                          *clientruntime.StructDefinition
+	structPathServicePrincipalSSHKeyDestroyOutput                         *clientruntime.StructDefinition
+	structPathServicePrincipalSSHKeySetTitleInput                         *clientruntime.StructDefinition
+	structPathServicePrincipalSSHKeySetTitleOutput                        *clientruntime.StructDefinition
+	structPathServicePrincipalGroupListInput                              *clientruntime.StructDefinition
+	structPathServicePrincipalGroupListOutput                             *clientruntime.StructDefinition
 	structPathInlinePolicy                                                *clientruntime.StructDefinition
 	structPathPolicyStructureError                                        *clientruntime.StructDefinition
 	structPathRoleCreateInput                                             *clientruntime.StructDefinition
@@ -22785,6 +25715,31 @@ func (m *SpecularMetaInfo) ManagedByServiceStruct() *clientruntime.StructDefinit
 // UserInformationStruct allows easy access to structure
 func (m *SpecularMetaInfo) UserInformationStruct() *clientruntime.StructDefinition {
 	return m.structPathUserInformation
+}
+
+// ServicePrincipalInformationStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalInformationStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalInformation
+}
+
+// ServicePrincipalNotFoundErrorStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalNotFoundErrorStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalNotFoundError
+}
+
+// InvalidServicePrincipalNameErrorStruct allows easy access to structure
+func (m *SpecularMetaInfo) InvalidServicePrincipalNameErrorStruct() *clientruntime.StructDefinition {
+	return m.structPathInvalidServicePrincipalNameError
+}
+
+// NameTakenErrorStruct allows easy access to structure
+func (m *SpecularMetaInfo) NameTakenErrorStruct() *clientruntime.StructDefinition {
+	return m.structPathNameTakenError
+}
+
+// GroupMemberStruct allows easy access to structure
+func (m *SpecularMetaInfo) GroupMemberStruct() *clientruntime.StructDefinition {
+	return m.structPathGroupMember
 }
 
 // RoleInformationStruct allows easy access to structure
@@ -23282,16 +26237,6 @@ func (m *SpecularMetaInfo) GitHubUnavailableErrorStruct() *clientruntime.StructD
 	return m.structPathGitHubUnavailableError
 }
 
-// UserCreateInputStruct allows easy access to structure
-func (m *SpecularMetaInfo) UserCreateInputStruct() *clientruntime.StructDefinition {
-	return m.structPathUserCreateInput
-}
-
-// UserCreateOutputStruct allows easy access to structure
-func (m *SpecularMetaInfo) UserCreateOutputStruct() *clientruntime.StructDefinition {
-	return m.structPathUserCreateOutput
-}
-
 // UserGetInputStruct allows easy access to structure
 func (m *SpecularMetaInfo) UserGetInputStruct() *clientruntime.StructDefinition {
 	return m.structPathUserGetInput
@@ -23495,6 +26440,166 @@ func (m *SpecularMetaInfo) UserGroupListInputStruct() *clientruntime.StructDefin
 // UserGroupListOutputStruct allows easy access to structure
 func (m *SpecularMetaInfo) UserGroupListOutputStruct() *clientruntime.StructDefinition {
 	return m.structPathUserGroupListOutput
+}
+
+// ServicePrincipalCreateInputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalCreateInputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalCreateInput
+}
+
+// ServicePrincipalCreateOutputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalCreateOutputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalCreateOutput
+}
+
+// ServicePrincipalGetInputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalGetInputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalGetInput
+}
+
+// ServicePrincipalGetOutputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalGetOutputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalGetOutput
+}
+
+// ServicePrincipalDestroyInputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalDestroyInputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalDestroyInput
+}
+
+// ServicePrincipalDestroyOutputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalDestroyOutputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalDestroyOutput
+}
+
+// ServicePrincipalSetActiveInputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalSetActiveInputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalSetActiveInput
+}
+
+// ServicePrincipalSetActiveOutputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalSetActiveOutputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalSetActiveOutput
+}
+
+// ServicePrincipalListInputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalListInputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalListInput
+}
+
+// ServicePrincipalListOutputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalListOutputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalListOutput
+}
+
+// ServicePrincipalAccessKeyCreateInputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalAccessKeyCreateInputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalAccessKeyCreateInput
+}
+
+// ServicePrincipalAccessKeyCreateOutputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalAccessKeyCreateOutputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalAccessKeyCreateOutput
+}
+
+// ServicePrincipalAccessKeyListInputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalAccessKeyListInputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalAccessKeyListInput
+}
+
+// ServicePrincipalAccessKeyListOutputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalAccessKeyListOutputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalAccessKeyListOutput
+}
+
+// ServicePrincipalAccessKeyDestroyInputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalAccessKeyDestroyInputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalAccessKeyDestroyInput
+}
+
+// ServicePrincipalAccessKeyDestroyOutputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalAccessKeyDestroyOutputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalAccessKeyDestroyOutput
+}
+
+// ServicePrincipalIdentityPolicyAttachInputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalIdentityPolicyAttachInputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalIdentityPolicyAttachInput
+}
+
+// ServicePrincipalIdentityPolicyAttachOutputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalIdentityPolicyAttachOutputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalIdentityPolicyAttachOutput
+}
+
+// ServicePrincipalIdentityPolicyListInputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalIdentityPolicyListInputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalIdentityPolicyListInput
+}
+
+// ServicePrincipalIdentityPolicyListOutputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalIdentityPolicyListOutputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalIdentityPolicyListOutput
+}
+
+// ServicePrincipalIdentityPolicyDetachInputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalIdentityPolicyDetachInputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalIdentityPolicyDetachInput
+}
+
+// ServicePrincipalIdentityPolicyDetachOutputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalIdentityPolicyDetachOutputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalIdentityPolicyDetachOutput
+}
+
+// ServicePrincipalSSHKeyCreateInputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalSSHKeyCreateInputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalSSHKeyCreateInput
+}
+
+// ServicePrincipalSSHKeyCreateOutputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalSSHKeyCreateOutputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalSSHKeyCreateOutput
+}
+
+// ServicePrincipalSSHKeyListInputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalSSHKeyListInputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalSSHKeyListInput
+}
+
+// ServicePrincipalSSHKeyListOutputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalSSHKeyListOutputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalSSHKeyListOutput
+}
+
+// ServicePrincipalSSHKeyDestroyInputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalSSHKeyDestroyInputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalSSHKeyDestroyInput
+}
+
+// ServicePrincipalSSHKeyDestroyOutputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalSSHKeyDestroyOutputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalSSHKeyDestroyOutput
+}
+
+// ServicePrincipalSSHKeySetTitleInputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalSSHKeySetTitleInputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalSSHKeySetTitleInput
+}
+
+// ServicePrincipalSSHKeySetTitleOutputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalSSHKeySetTitleOutputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalSSHKeySetTitleOutput
+}
+
+// ServicePrincipalGroupListInputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalGroupListInputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalGroupListInput
+}
+
+// ServicePrincipalGroupListOutputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalGroupListOutputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalGroupListOutput
 }
 
 // InlinePolicyStruct allows easy access to structure
