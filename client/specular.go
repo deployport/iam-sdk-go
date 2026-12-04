@@ -24158,7 +24158,7 @@ func (res *RoleResourceClient) List(ctx context.Context, input *RoleListInput) (
 }
 
 // Assume - Returns credentials for the given assumed role
-// the caller needs to have permission of action iam:Assume over resource iam:Role(<roleName>)
+// the role's trust policies decide who may assume it
 func (res *RoleResourceClient) Assume(ctx context.Context, input *RoleAssumeInput) (*RoleAssumeOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.assume,
