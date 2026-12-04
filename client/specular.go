@@ -22927,7 +22927,7 @@ func (res *AccountResourceClient) Get(ctx context.Context, input *AccountGetInpu
 
 // SetAppearance - Sets the icon and palette this account shows in the accounts hub.
 // Omit the appearance to clear it, and the hub shows the Deployport mark again.
-// Requires iam:SetAccountAppearance.
+// Requires permission action iam:SetAppearance over resource iam:Account(<own>)
 func (res *AccountResourceClient) SetAppearance(ctx context.Context, input *AccountSetAppearanceInput) (*AccountSetAppearanceOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.setAppearance,
@@ -22943,7 +22943,7 @@ func (res *AccountResourceClient) SetAppearance(ctx context.Context, input *Acco
 // Destroy - Starts the destruction of the caller's account.
 // Every owner receives an email when the destruction starts and another when it completes.
 // Refused with ForbiddenError while the account is creating or settingUp.
-// Requires iam:DestroyAccount.
+// Requires permission action iam:Destroy over resource iam:Account(<own>)
 func (res *AccountResourceClient) Destroy(ctx context.Context, input *AccountDestroyInput) (*AccountDestroyOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.destroy,
@@ -23102,7 +23102,7 @@ func newAccountOIDCProviderResourceClient(
 // token aud claim. It is an opaque identifier, not a URL: pick a stable
 // value that identifies this IAM and set the same value as the token
 // audience in your workload. We suggest iam.deployport.io.
-// Requires permission action iam:CreateOIDCProvider over resource iam:OIDCProvider(<name>)
+// Requires permission action iam:Create over resource iam:OIDCProvider(<name>)
 func (res *AccountOIDCProviderResourceClient) Create(ctx context.Context, input *AccountOIDCProviderCreateInput) (*AccountOIDCProviderCreateOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.create,
@@ -23118,7 +23118,7 @@ func (res *AccountOIDCProviderResourceClient) Create(ctx context.Context, input 
 // SetAudiences - Replaces the audience allowlist of an existing OIDC provider. The issuer is
 // immutable; only the audiences change. Trust policies reference the provider
 // by name, so their attachments are unaffected.
-// Requires permission action iam:UpdateOIDCProvider over resource iam:OIDCProvider(<name>)
+// Requires permission action iam:Update over resource iam:OIDCProvider(<name>)
 func (res *AccountOIDCProviderResourceClient) SetAudiences(ctx context.Context, input *AccountOIDCProviderSetAudiencesInput) (*AccountOIDCProviderSetAudiencesOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.setAudiences,
@@ -23132,7 +23132,7 @@ func (res *AccountOIDCProviderResourceClient) SetAudiences(ctx context.Context, 
 }
 
 // List - Lists the OIDC identity providers registered in the current account.
-// Requires permission action iam:Get over resource iam:OIDCProvider
+// Requires permission action iam:Get over resource iam:OIDCProvider, and lists only the providers the grant names
 func (res *AccountOIDCProviderResourceClient) List(ctx context.Context, input *AccountOIDCProviderListInput) (*AccountOIDCProviderListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -23146,7 +23146,7 @@ func (res *AccountOIDCProviderResourceClient) List(ctx context.Context, input *A
 }
 
 // Delete - Deletes an OIDC identity provider. Fails if a trust policy still references it.
-// Requires permission action iam:DeleteOIDCProvider over resource iam:OIDCProvider(<name>)
+// Requires permission action iam:Destroy over resource iam:OIDCProvider(<name>)
 func (res *AccountOIDCProviderResourceClient) Delete(ctx context.Context, input *AccountOIDCProviderDeleteInput) (*AccountOIDCProviderDeleteOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.delete,
@@ -23297,6 +23297,7 @@ func (res *UserResourceClient) Get(ctx context.Context, input *UserGetInput) (*U
 }
 
 // Destroy - Destroys the user with the given username
+// Requires permission action iam:Destroy over resource iam:User(<username>)
 func (res *UserResourceClient) Destroy(ctx context.Context, input *UserDestroyInput) (*UserDestroyOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.destroy,
@@ -23313,7 +23314,7 @@ func (res *UserResourceClient) Destroy(ctx context.Context, input *UserDestroyIn
 // authenticate, its existing credentials go inert immediately, and any role
 // session that originated from it stops working. Reversible: restoring it
 // (active:true) brings its credentials back, unlike Destroy.
-// Requires permission action iam:DisableUser (active:false) or iam:EnableUser
+// Requires permission action iam:Disable (active:false) or iam:Enable
 // (active:true) over resource iam:User(<username>)
 func (res *UserResourceClient) SetActive(ctx context.Context, input *UserSetActiveInput) (*UserSetActiveOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
@@ -23328,6 +23329,7 @@ func (res *UserResourceClient) SetActive(ctx context.Context, input *UserSetActi
 }
 
 // List - Returns the list of users in the current account
+// Requires permission action iam:Get over resource iam:User, and lists only the users the grant names
 func (res *UserResourceClient) List(ctx context.Context, input *UserListInput) (*UserListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -23379,7 +23381,7 @@ func newUserAccessKeyResourceClient(
 }
 
 // Create - Creates a new access key for the given user
-// Requires permission action iam:CreateUserAccessKey over resource iam:User(<username>).AccessKey
+// Requires permission action iam:Create over resource iam:User(<username>).AccessKey
 func (res *UserAccessKeyResourceClient) Create(ctx context.Context, input *UserAccessKeyCreateInput) (*UserAccessKeyCreateOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.create,
@@ -23393,7 +23395,7 @@ func (res *UserAccessKeyResourceClient) Create(ctx context.Context, input *UserA
 }
 
 // List - Returns the list of access keys for the given user or the current user
-// Requires permission action iam:GetAccessKeys over resource iam:User(<username>)
+// Requires permission action iam:Get over resource iam:User(<username>).AccessKey
 func (res *UserAccessKeyResourceClient) List(ctx context.Context, input *UserAccessKeyListInput) (*UserAccessKeyListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -23407,7 +23409,7 @@ func (res *UserAccessKeyResourceClient) List(ctx context.Context, input *UserAcc
 }
 
 // Destroy - Destroy an access key for the given user
-// Requires permission action iam:DestroyUserAccessKey over resource iam:User(<username>).AccessKey(<accessKeyID>)
+// Requires permission action iam:Destroy over resource iam:User(<username>).AccessKey(<accessKeyID>)
 func (res *UserAccessKeyResourceClient) Destroy(ctx context.Context, input *UserAccessKeyDestroyInput) (*UserAccessKeyDestroyOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.destroy,
@@ -23445,7 +23447,7 @@ func newUserIdentityPolicyResourceClient(
 }
 
 // Attach - Attaches an identity policy to a user
-// Requires permission action iam:AttachUserIdentityPolicy over resource iam:User(<username>).IdentityPolicy(<name>)
+// Requires permission action iam:Attach over resource iam:User(<username>).IdentityPolicy(<name>)
 func (res *UserIdentityPolicyResourceClient) Attach(ctx context.Context, input *UserIdentityPolicyAttachInput) (*UserIdentityPolicyAttachOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.attach,
@@ -23459,7 +23461,7 @@ func (res *UserIdentityPolicyResourceClient) Attach(ctx context.Context, input *
 }
 
 // List - List returns the identity policies of a user
-// Requires permission action iam:Get over resource iam:User(<username>).IdentityPolicy
+// Requires permission action iam:Get over resource iam:User(<username>).IdentityPolicy, and lists only the policies the grant names
 func (res *UserIdentityPolicyResourceClient) List(ctx context.Context, input *UserIdentityPolicyListInput) (*UserIdentityPolicyListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -23473,7 +23475,7 @@ func (res *UserIdentityPolicyResourceClient) List(ctx context.Context, input *Us
 }
 
 // Detach - Deatach an identity policy from a user
-// Requires permission action iam:DetachUserIdentityPolicy over resource iam:User(<username>).IdentityPolicy(<name>)
+// Requires permission action iam:Detach over resource iam:User(<username>).IdentityPolicy(<name>)
 func (res *UserIdentityPolicyResourceClient) Detach(ctx context.Context, input *UserIdentityPolicyDetachInput) (*UserIdentityPolicyDetachOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.detach,
@@ -23514,7 +23516,7 @@ func newUserSSHKeyResourceClient(
 
 // Create - Adds a public key to the given user
 // A key stored anywhere else, in this account or another, is refused with SSHKeyAlreadyExistsError, including a key the same person stored in another account. A key cannot be added in the global account.
-// Requires permission action iam:CreateUserSSHKey over resource iam:User(<username>).SSHKey
+// Requires permission action iam:Create over resource iam:User(<username>).SSHKey
 func (res *UserSSHKeyResourceClient) Create(ctx context.Context, input *UserSSHKeyCreateInput) (*UserSSHKeyCreateOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.create,
@@ -23529,7 +23531,7 @@ func (res *UserSSHKeyResourceClient) Create(ctx context.Context, input *UserSSHK
 
 // List - Returns the SSH keys for the given user or the calling principal
 // It answers the keys this user stores in this account, and nothing from another account.
-// Requires permission action iam:GetSSHKeys over resource iam:User(<username>)
+// Requires permission action iam:Get over resource iam:User(<username>).SSHKey
 func (res *UserSSHKeyResourceClient) List(ctx context.Context, input *UserSSHKeyListInput) (*UserSSHKeyListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -23543,7 +23545,7 @@ func (res *UserSSHKeyResourceClient) List(ctx context.Context, input *UserSSHKey
 }
 
 // Destroy - Destroy an SSH key for the given user
-// Requires permission action iam:DeleteUserSSHKey over resource iam:User(<username>).SSHKey(<fingerprint>)
+// Requires permission action iam:Destroy over resource iam:User(<username>).SSHKey(<fingerprint>)
 func (res *UserSSHKeyResourceClient) Destroy(ctx context.Context, input *UserSSHKeyDestroyInput) (*UserSSHKeyDestroyOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.destroy,
@@ -23557,7 +23559,7 @@ func (res *UserSSHKeyResourceClient) Destroy(ctx context.Context, input *UserSSH
 }
 
 // SetTitle - Sets or clears what a person calls one of their keys
-// Requires permission action iam:CreateUserSSHKey over resource iam:User(<username>).SSHKey(<fingerprint>)
+// Requires permission action iam:Update over resource iam:User(<username>).SSHKey(<fingerprint>)
 func (res *UserSSHKeyResourceClient) SetTitle(ctx context.Context, input *UserSSHKeySetTitleInput) (*UserSSHKeySetTitleOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.setTitle,
@@ -23598,7 +23600,7 @@ func newUserGitHubKeySourceResourceClient(
 
 // Sync - Reads every key the GitHub user publishes and adds the ones this platform does not have yet. The first call is the import and every later call for the same login is the re-sync.
 // A KEY LEFT OUT OF THE SELECTION IS REMEMBERED AS OMITTED, so the next sync leaves it out too and the person does not have to say it again.
-// Requires permission action iam:CreateUserSSHKey over resource iam:User(<username>).SSHKey(*)
+// Requires permission action iam:Create over resource iam:User(<username>).GitHubKeySource(<login>), and iam:Create over resource iam:User(<username>).SSHKey(*)
 func (res *UserGitHubKeySourceResourceClient) Sync(ctx context.Context, input *UserGitHubKeySourceSyncInput) (*UserGitHubKeySourceSyncOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.sync,
@@ -23612,7 +23614,7 @@ func (res *UserGitHubKeySourceResourceClient) Sync(ctx context.Context, input *U
 }
 
 // Preview - Reads what importing the GitHub user's keys would do, WITHOUT IMPORTING ANYTHING AND WITHOUT RECORDING A SOURCE. Every published key carries what it means right now: available, already added, already registered somewhere on this platform, omitted by the person before, or not a key at all.
-// Requires permission action iam:GetSSHKeys over resource iam:User(<username>)
+// Requires permission action iam:Get over resource iam:User(<username>).GitHubKeySource(<login>)
 func (res *UserGitHubKeySourceResourceClient) Preview(ctx context.Context, input *UserGitHubKeySourcePreviewInput) (*UserGitHubKeySourcePreviewOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.preview,
@@ -23626,7 +23628,7 @@ func (res *UserGitHubKeySourceResourceClient) Preview(ctx context.Context, input
 }
 
 // List - Returns the GitHub users whose keys this user imports
-// Requires permission action iam:GetSSHKeys over resource iam:User(<username>)
+// Requires permission action iam:Get over resource iam:User(<username>).GitHubKeySource
 func (res *UserGitHubKeySourceResourceClient) List(ctx context.Context, input *UserGitHubKeySourceListInput) (*UserGitHubKeySourceListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -23640,7 +23642,7 @@ func (res *UserGitHubKeySourceResourceClient) List(ctx context.Context, input *U
 }
 
 // Remove - Stops importing a GitHub user's keys AND removes the keys that source added, so the access it granted ends with it. Keys the person submitted are never touched.
-// Requires permission action iam:DeleteUserSSHKey over resource iam:User(<username>).SSHKey(*)
+// Requires permission action iam:Destroy over resource iam:User(<username>).GitHubKeySource(<login>), and iam:Destroy over resource iam:User(<username>).SSHKey(*)
 func (res *UserGitHubKeySourceResourceClient) Remove(ctx context.Context, input *UserGitHubKeySourceRemoveInput) (*UserGitHubKeySourceRemoveOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.remove,
@@ -23674,7 +23676,7 @@ func newUserGroupResourceClient(
 }
 
 // List - List returns the groups a user is a member of
-// Requires permission action iam:Get over resource iam:Group
+// Requires permission action iam:Get over resource iam:Group, and lists only the groups the grant names
 func (res *UserGroupResourceClient) List(ctx context.Context, input *UserGroupListInput) (*UserGroupListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -23737,7 +23739,7 @@ func newServicePrincipalResourceClient(
 }
 
 // Create - Creates a service principal
-// Requires permission action iam:CreateServicePrincipal over resource iam:ServicePrincipal(<name>)
+// Requires permission action iam:Create over resource iam:ServicePrincipal(<name>)
 func (res *ServicePrincipalResourceClient) Create(ctx context.Context, input *ServicePrincipalCreateInput) (*ServicePrincipalCreateOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.create,
@@ -23765,7 +23767,7 @@ func (res *ServicePrincipalResourceClient) Get(ctx context.Context, input *Servi
 }
 
 // Destroy - Destroys a service principal, its access keys, its SSH keys and its memberships
-// Requires permission action iam:DeleteServicePrincipal over resource iam:ServicePrincipal(<name>)
+// Requires permission action iam:Destroy over resource iam:ServicePrincipal(<name>)
 func (res *ServicePrincipalResourceClient) Destroy(ctx context.Context, input *ServicePrincipalDestroyInput) (*ServicePrincipalDestroyOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.destroy,
@@ -23779,7 +23781,7 @@ func (res *ServicePrincipalResourceClient) Destroy(ctx context.Context, input *S
 }
 
 // SetActive - Suspends or restores a service principal. Suspended, it cannot authenticate and its credentials are inert until it is restored
-// Requires permission action iam:DisableServicePrincipal (active:false) or iam:EnableServicePrincipal (active:true) over resource iam:ServicePrincipal(<name>)
+// Requires permission action iam:Disable (active:false) or iam:Enable (active:true) over resource iam:ServicePrincipal(<name>)
 func (res *ServicePrincipalResourceClient) SetActive(ctx context.Context, input *ServicePrincipalSetActiveInput) (*ServicePrincipalSetActiveOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.setActive,
@@ -23831,7 +23833,7 @@ func newServicePrincipalAccessKeyResourceClient(
 }
 
 // Create - Creates an access key for the service principal
-// Requires permission action iam:CreateServicePrincipalAccessKey over resource iam:ServicePrincipal(<name>).AccessKey
+// Requires permission action iam:Create over resource iam:ServicePrincipal(<name>).AccessKey
 func (res *ServicePrincipalAccessKeyResourceClient) Create(ctx context.Context, input *ServicePrincipalAccessKeyCreateInput) (*ServicePrincipalAccessKeyCreateOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.create,
@@ -23845,7 +23847,7 @@ func (res *ServicePrincipalAccessKeyResourceClient) Create(ctx context.Context, 
 }
 
 // List - Returns the service principal's access keys
-// Requires permission action iam:GetAccessKeys over resource iam:ServicePrincipal(<name>)
+// Requires permission action iam:Get over resource iam:ServicePrincipal(<name>).AccessKey
 func (res *ServicePrincipalAccessKeyResourceClient) List(ctx context.Context, input *ServicePrincipalAccessKeyListInput) (*ServicePrincipalAccessKeyListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -23859,7 +23861,7 @@ func (res *ServicePrincipalAccessKeyResourceClient) List(ctx context.Context, in
 }
 
 // Destroy - Destroys one of the service principal's access keys
-// Requires permission action iam:DestroyServicePrincipalAccessKey over resource iam:ServicePrincipal(<name>).AccessKey(<accessKeyID>)
+// Requires permission action iam:Destroy over resource iam:ServicePrincipal(<name>).AccessKey(<accessKeyID>)
 func (res *ServicePrincipalAccessKeyResourceClient) Destroy(ctx context.Context, input *ServicePrincipalAccessKeyDestroyInput) (*ServicePrincipalAccessKeyDestroyOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.destroy,
@@ -23897,7 +23899,7 @@ func newServicePrincipalIdentityPolicyResourceClient(
 }
 
 // Attach - Attaches an identity policy to the service principal. The account may attach to one a service manages, such as a machine's identity, and may detach what it attached
-// Requires permission action iam:AttachServicePrincipalIdentityPolicy over resource iam:ServicePrincipal(<name>).IdentityPolicy(<policyName>)
+// Requires permission action iam:Attach over resource iam:ServicePrincipal(<name>).IdentityPolicy(<policyName>)
 func (res *ServicePrincipalIdentityPolicyResourceClient) Attach(ctx context.Context, input *ServicePrincipalIdentityPolicyAttachInput) (*ServicePrincipalIdentityPolicyAttachOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.attach,
@@ -23911,7 +23913,7 @@ func (res *ServicePrincipalIdentityPolicyResourceClient) Attach(ctx context.Cont
 }
 
 // List - Returns the identity policies attached to the service principal
-// Requires permission action iam:Get over resource iam:ServicePrincipal(<name>).IdentityPolicy
+// Requires permission action iam:Get over resource iam:ServicePrincipal(<name>).IdentityPolicy, and lists only the policies the grant names
 func (res *ServicePrincipalIdentityPolicyResourceClient) List(ctx context.Context, input *ServicePrincipalIdentityPolicyListInput) (*ServicePrincipalIdentityPolicyListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -23925,7 +23927,7 @@ func (res *ServicePrincipalIdentityPolicyResourceClient) List(ctx context.Contex
 }
 
 // Detach - Detaches an identity policy from the service principal. A policy a service attached is refused with ForbiddenError, whoever asks, except that service
-// Requires permission action iam:DetachServicePrincipalIdentityPolicy over resource iam:ServicePrincipal(<name>).IdentityPolicy(<policyName>)
+// Requires permission action iam:Detach over resource iam:ServicePrincipal(<name>).IdentityPolicy(<policyName>)
 func (res *ServicePrincipalIdentityPolicyResourceClient) Detach(ctx context.Context, input *ServicePrincipalIdentityPolicyDetachInput) (*ServicePrincipalIdentityPolicyDetachOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.detach,
@@ -23965,7 +23967,7 @@ func newServicePrincipalSSHKeyResourceClient(
 }
 
 // Create - Adds a public key to the service principal
-// Requires permission action iam:CreateServicePrincipalSSHKey over resource iam:ServicePrincipal(<name>).SSHKey
+// Requires permission action iam:Create over resource iam:ServicePrincipal(<name>).SSHKey
 func (res *ServicePrincipalSSHKeyResourceClient) Create(ctx context.Context, input *ServicePrincipalSSHKeyCreateInput) (*ServicePrincipalSSHKeyCreateOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.create,
@@ -23979,7 +23981,7 @@ func (res *ServicePrincipalSSHKeyResourceClient) Create(ctx context.Context, inp
 }
 
 // List - Returns the service principal's SSH keys in this account
-// Requires permission action iam:GetSSHKeys over resource iam:ServicePrincipal(<name>)
+// Requires permission action iam:Get over resource iam:ServicePrincipal(<name>).SSHKey
 func (res *ServicePrincipalSSHKeyResourceClient) List(ctx context.Context, input *ServicePrincipalSSHKeyListInput) (*ServicePrincipalSSHKeyListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -23993,7 +23995,7 @@ func (res *ServicePrincipalSSHKeyResourceClient) List(ctx context.Context, input
 }
 
 // Destroy - Removes one of the service principal's SSH keys
-// Requires permission action iam:DeleteServicePrincipalSSHKey over resource iam:ServicePrincipal(<name>).SSHKey(<fingerprint>)
+// Requires permission action iam:Destroy over resource iam:ServicePrincipal(<name>).SSHKey(<fingerprint>)
 func (res *ServicePrincipalSSHKeyResourceClient) Destroy(ctx context.Context, input *ServicePrincipalSSHKeyDestroyInput) (*ServicePrincipalSSHKeyDestroyOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.destroy,
@@ -24007,7 +24009,7 @@ func (res *ServicePrincipalSSHKeyResourceClient) Destroy(ctx context.Context, in
 }
 
 // SetTitle - Sets or clears the title of one of the service principal's keys
-// Requires permission action iam:CreateServicePrincipalSSHKey over resource iam:ServicePrincipal(<name>).SSHKey(<fingerprint>)
+// Requires permission action iam:Update over resource iam:ServicePrincipal(<name>).SSHKey(<fingerprint>)
 func (res *ServicePrincipalSSHKeyResourceClient) SetTitle(ctx context.Context, input *ServicePrincipalSSHKeySetTitleInput) (*ServicePrincipalSSHKeySetTitleOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.setTitle,
@@ -24040,7 +24042,7 @@ func newServicePrincipalGroupResourceClient(
 	return r, nil
 }
 
-// List - Requires permission action iam:Get over resource iam:Group
+// List - Requires permission action iam:Get over resource iam:Group, and lists only the groups the grant names
 func (res *ServicePrincipalGroupResourceClient) List(ctx context.Context, input *ServicePrincipalGroupListInput) (*ServicePrincipalGroupListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -24100,7 +24102,7 @@ func newRoleResourceClient(
 }
 
 // Create - Creates a new role with the given name in the current account
-// Requires permission action iam:CreateRole over resource iam:Role(<name>)
+// Requires permission action iam:Create over resource iam:Role(<name>)
 func (res *RoleResourceClient) Create(ctx context.Context, input *RoleCreateInput) (*RoleCreateOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.create,
@@ -24114,6 +24116,7 @@ func (res *RoleResourceClient) Create(ctx context.Context, input *RoleCreateInpu
 }
 
 // Get - Returns information about a role
+// Requires permission action iam:Get over resource iam:Role(<name>)
 func (res *RoleResourceClient) Get(ctx context.Context, input *RoleGetInput) (*RoleGetOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.get,
@@ -24127,6 +24130,7 @@ func (res *RoleResourceClient) Get(ctx context.Context, input *RoleGetInput) (*R
 }
 
 // Destroy - Destroys the role with the given name
+// Requires permission action iam:Destroy over resource iam:Role(<name>)
 func (res *RoleResourceClient) Destroy(ctx context.Context, input *RoleDestroyInput) (*RoleDestroyOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.destroy,
@@ -24140,6 +24144,7 @@ func (res *RoleResourceClient) Destroy(ctx context.Context, input *RoleDestroyIn
 }
 
 // List - Returns the list of roles in the current account
+// Requires permission action iam:Get over resource iam:Role, and lists only the roles the grant names
 func (res *RoleResourceClient) List(ctx context.Context, input *RoleListInput) (*RoleListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -24205,7 +24210,7 @@ func newRoleAccessKeyResourceClient(
 }
 
 // List - Returns the list of access keys (assumed-role sessions) of the given role
-// Requires permission action iam:GetAccessKeys over resource iam:Role(<name>)
+// Requires permission action iam:Get over resource iam:Role(<name>).AccessKey
 func (res *RoleAccessKeyResourceClient) List(ctx context.Context, input *RoleAccessKeyListInput) (*RoleAccessKeyListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -24219,7 +24224,7 @@ func (res *RoleAccessKeyResourceClient) List(ctx context.Context, input *RoleAcc
 }
 
 // Destroy - Destroys (revokes) an access key / assumed session of the given role.
-// Requires permission action iam:DestroyRoleAccessKey over resource
+// Requires permission action iam:Destroy over resource
 // iam:Role(<name>).AccessKey(<accessKeyID>). Refused for a service-linked
 // role: its sessions are managed by the owning service and cannot be revoked
 // by the account.
@@ -24260,7 +24265,7 @@ func newRoleIdentityPolicyResourceClient(
 }
 
 // Attach - Attaches an identity policy to a role
-// Requires permission action iam:AttachRoleIdentityPolicy over resource iam:Role(<name>).IdentityPolicy(<name>)
+// Requires permission action iam:Attach over resource iam:Role(<name>).IdentityPolicy(<name>)
 func (res *RoleIdentityPolicyResourceClient) Attach(ctx context.Context, input *RoleIdentityPolicyAttachInput) (*RoleIdentityPolicyAttachOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.attach,
@@ -24274,7 +24279,7 @@ func (res *RoleIdentityPolicyResourceClient) Attach(ctx context.Context, input *
 }
 
 // List - List returns the identity policies of a role
-// Requires permission action iam:Get over resource iam:Role(<rolename>).IdentityPolicy
+// Requires permission action iam:Get over resource iam:Role(<rolename>).IdentityPolicy, and lists only the policies the grant names
 func (res *RoleIdentityPolicyResourceClient) List(ctx context.Context, input *RoleIdentityPolicyListInput) (*RoleIdentityPolicyListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -24288,7 +24293,7 @@ func (res *RoleIdentityPolicyResourceClient) List(ctx context.Context, input *Ro
 }
 
 // Detach - Deatach an identity policy from a role
-// Requires permission action iam:DetachRoleIdentityPolicy over resource iam:Role(<rolename>).IdentityPolicy(<name>)
+// Requires permission action iam:Detach over resource iam:Role(<rolename>).IdentityPolicy(<name>)
 func (res *RoleIdentityPolicyResourceClient) Detach(ctx context.Context, input *RoleIdentityPolicyDetachInput) (*RoleIdentityPolicyDetachOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.detach,
@@ -24327,7 +24332,7 @@ func newRoleTrustPolicyResourceClient(
 
 // Attach - Attaches a trust policy to a role. The role accepts web-identity assumption
 // for any token admitted by an attached trust policy.
-// Requires permission action iam:AttachRoleTrustPolicy over resource iam:Role(<name>).TrustPolicy(<trustPolicyName>)
+// Requires permission action iam:Attach over resource iam:Role(<name>).TrustPolicy(<trustPolicyName>)
 func (res *RoleTrustPolicyResourceClient) Attach(ctx context.Context, input *RoleTrustPolicyAttachInput) (*RoleTrustPolicyAttachOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.attach,
@@ -24355,7 +24360,7 @@ func (res *RoleTrustPolicyResourceClient) List(ctx context.Context, input *RoleT
 }
 
 // Detach - Detaches a trust policy from a role.
-// Requires permission action iam:DetachRoleTrustPolicy over resource iam:Role(<name>).TrustPolicy(<trustPolicyName>)
+// Requires permission action iam:Detach over resource iam:Role(<name>).TrustPolicy(<trustPolicyName>)
 func (res *RoleTrustPolicyResourceClient) Detach(ctx context.Context, input *RoleTrustPolicyDetachInput) (*RoleTrustPolicyDetachOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.detach,
@@ -24406,7 +24411,7 @@ func newGroupResourceClient(
 }
 
 // Create - Creates a new group in the current account.
-// Requires permission action iam:CreateGroup over resource iam:Group(<name>)
+// Requires permission action iam:Create over resource iam:Group(<name>)
 func (res *GroupResourceClient) Create(ctx context.Context, input *GroupCreateInput) (*GroupCreateOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.create,
@@ -24421,7 +24426,7 @@ func (res *GroupResourceClient) Create(ctx context.Context, input *GroupCreateIn
 
 // Destroy - Destroys a group. Cascades its memberships and policy attachments; the users
 // and policies themselves are untouched.
-// Requires permission action iam:DestroyGroup over resource iam:Group(<name>)
+// Requires permission action iam:Destroy over resource iam:Group(<name>)
 func (res *GroupResourceClient) Destroy(ctx context.Context, input *GroupDestroyInput) (*GroupDestroyOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.destroy,
@@ -24449,7 +24454,7 @@ func (res *GroupResourceClient) Get(ctx context.Context, input *GroupGetInput) (
 }
 
 // List - Lists the groups in the current account.
-// Requires permission action iam:Get over resource iam:Group
+// Requires permission action iam:Get over resource iam:Group, and lists only the groups the grant names
 func (res *GroupResourceClient) List(ctx context.Context, input *GroupListInput) (*GroupListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -24487,7 +24492,7 @@ func newGroupMemberResourceClient(
 }
 
 // Add - Adds a user or a service principal to the group. Names are unique across both in an account.
-// Requires permission action iam:AddGroupMember over resource iam:Group(<name>)
+// Requires permission action iam:Create over resource iam:Group(<name>).Member(<username>)
 func (res *GroupMemberResourceClient) Add(ctx context.Context, input *GroupMemberAddInput) (*GroupMemberAddOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.add,
@@ -24501,7 +24506,7 @@ func (res *GroupMemberResourceClient) Add(ctx context.Context, input *GroupMembe
 }
 
 // Remove - Removes a user or a service principal from the group.
-// Requires permission action iam:RemoveGroupMember over resource iam:Group(<name>)
+// Requires permission action iam:Destroy over resource iam:Group(<name>).Member(<username>)
 func (res *GroupMemberResourceClient) Remove(ctx context.Context, input *GroupMemberRemoveInput) (*GroupMemberRemoveOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.remove,
@@ -24515,7 +24520,7 @@ func (res *GroupMemberResourceClient) Remove(ctx context.Context, input *GroupMe
 }
 
 // List - Lists a group's members, users and service principals.
-// Requires permission action iam:Get over resource iam:Group(<name>)
+// Requires permission action iam:Get over resource iam:Group(<name>).Member
 func (res *GroupMemberResourceClient) List(ctx context.Context, input *GroupMemberListInput) (*GroupMemberListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -24553,7 +24558,7 @@ func newGroupIdentityPolicyResourceClient(
 }
 
 // Attach - Attaches an identity policy to the group.
-// Requires permission action iam:AttachGroupIdentityPolicy over resource iam:Group(<name>).IdentityPolicy(<policyName>)
+// Requires permission action iam:Attach over resource iam:Group(<name>).IdentityPolicy(<policyName>)
 func (res *GroupIdentityPolicyResourceClient) Attach(ctx context.Context, input *GroupIdentityPolicyAttachInput) (*GroupIdentityPolicyAttachOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.attach,
@@ -24567,7 +24572,7 @@ func (res *GroupIdentityPolicyResourceClient) Attach(ctx context.Context, input 
 }
 
 // Detach - Detaches an identity policy from the group.
-// Requires permission action iam:DetachGroupIdentityPolicy over resource iam:Group(<name>).IdentityPolicy(<policyName>)
+// Requires permission action iam:Detach over resource iam:Group(<name>).IdentityPolicy(<policyName>)
 func (res *GroupIdentityPolicyResourceClient) Detach(ctx context.Context, input *GroupIdentityPolicyDetachInput) (*GroupIdentityPolicyDetachOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.detach,
@@ -24581,7 +24586,7 @@ func (res *GroupIdentityPolicyResourceClient) Detach(ctx context.Context, input 
 }
 
 // List - Lists the identity policies attached to the group.
-// Requires permission action iam:Get over resource iam:Group(<name>).IdentityPolicy
+// Requires permission action iam:Get over resource iam:Group(<name>).IdentityPolicy, and lists only the policies the grant names
 func (res *GroupIdentityPolicyResourceClient) List(ctx context.Context, input *GroupIdentityPolicyListInput) (*GroupIdentityPolicyListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -24629,7 +24634,7 @@ func newIdentityPolicyResourceClient(
 }
 
 // Create - Creates a new identity policy
-// Requires permission action iam:CreateIdentityPolicy over resource iam:IdentityPolicy(<name>)
+// Requires permission action iam:Create over resource iam:IdentityPolicy(<name>)
 func (res *IdentityPolicyResourceClient) Create(ctx context.Context, input *IdentityPolicyCreateInput) (*IdentityPolicyCreateOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.create,
@@ -24643,6 +24648,7 @@ func (res *IdentityPolicyResourceClient) Create(ctx context.Context, input *Iden
 }
 
 // List - Retrieves list of identity policies
+// Requires permission action iam:Get over resource iam:IdentityPolicy, and lists only the policies the grant names
 func (res *IdentityPolicyResourceClient) List(ctx context.Context, input *IdentityPolicyListInput) (*IdentityPolicyListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -24669,7 +24675,7 @@ func (res *IdentityPolicyResourceClient) Retrieve(ctx context.Context, input *Id
 }
 
 // Destroy - Destroys an identity policy
-// Requires permission action iam:DestroyIdentityPolicy over resource iam:IdentityPolicy(<name>)
+// Requires permission action iam:Destroy over resource iam:IdentityPolicy(<name>)
 func (res *IdentityPolicyResourceClient) Destroy(ctx context.Context, input *IdentityPolicyDestroyInput) (*IdentityPolicyDestroyOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.destroy,
@@ -24683,7 +24689,7 @@ func (res *IdentityPolicyResourceClient) Destroy(ctx context.Context, input *Ide
 }
 
 // Update - Updates an identity policy
-// Requires permission action iam:UpdateIdentityPolicy over resource iam:IdentityPolicy(<name>)
+// Requires permission action iam:Update over resource iam:IdentityPolicy(<name>)
 func (res *IdentityPolicyResourceClient) Update(ctx context.Context, input *IdentityPolicyUpdateInput) (*IdentityPolicyUpdateOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.update,
@@ -24717,7 +24723,7 @@ func newIdentityPolicyAttachmentResourceClient(
 }
 
 // List - List attachments of an identity policy
-// Requires permission action iam:GetAttachments over resource iam:IdentityPolicy(<name>)
+// Requires permission action iam:Get over resource iam:IdentityPolicy(<name>).Attachment
 func (res *IdentityPolicyAttachmentResourceClient) List(ctx context.Context, input *IdentityPolicyAttachmentListInput) (*IdentityPolicyAttachmentListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -24765,7 +24771,7 @@ func newTrustPolicyResourceClient(
 }
 
 // Create - Creates a reusable trust policy for a single principal.
-// Requires permission action iam:CreateTrustPolicy over resource iam:TrustPolicy(<name>)
+// Requires permission action iam:Create over resource iam:TrustPolicy(<name>)
 func (res *TrustPolicyResourceClient) Create(ctx context.Context, input *TrustPolicyCreateInput) (*TrustPolicyCreateOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.create,
@@ -24792,6 +24798,7 @@ func (res *TrustPolicyResourceClient) Retrieve(ctx context.Context, input *Trust
 }
 
 // List - Lists the trust policies in the current account.
+// Requires permission action iam:Get over resource iam:TrustPolicy, and lists only the trust policies the grant names
 func (res *TrustPolicyResourceClient) List(ctx context.Context, input *TrustPolicyListInput) (*TrustPolicyListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -24805,7 +24812,7 @@ func (res *TrustPolicyResourceClient) List(ctx context.Context, input *TrustPoli
 }
 
 // Update - Updates a trust policy's principal and statements.
-// Requires permission action iam:UpdateTrustPolicy over resource iam:TrustPolicy(<name>)
+// Requires permission action iam:Update over resource iam:TrustPolicy(<name>)
 func (res *TrustPolicyResourceClient) Update(ctx context.Context, input *TrustPolicyUpdateInput) (*TrustPolicyUpdateOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.update,
@@ -24819,7 +24826,7 @@ func (res *TrustPolicyResourceClient) Update(ctx context.Context, input *TrustPo
 }
 
 // Destroy - Destroys a trust policy. Any role attachments are removed.
-// Requires permission action iam:DestroyTrustPolicy over resource iam:TrustPolicy(<name>)
+// Requires permission action iam:Destroy over resource iam:TrustPolicy(<name>)
 func (res *TrustPolicyResourceClient) Destroy(ctx context.Context, input *TrustPolicyDestroyInput) (*TrustPolicyDestroyOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.destroy,
@@ -24853,7 +24860,7 @@ func newTrustPolicyAttachmentResourceClient(
 }
 
 // List - Lists the roles a trust policy is attached to.
-// Requires permission action iam:Get over resource iam:TrustPolicy(<name>)
+// Requires permission action iam:Get over resource iam:TrustPolicy(<name>).Attachment
 func (res *TrustPolicyAttachmentResourceClient) List(ctx context.Context, input *TrustPolicyAttachmentListInput) (*TrustPolicyAttachmentListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -24897,7 +24904,7 @@ func newInvitationResourceClient(
 }
 
 // Create - Invites a person by email to become a member of the caller's account.
-// Requires permission action iam:CreateInvitation over resource iam:Invitation
+// Requires permission action iam:Create over resource iam:Invitation
 func (res *InvitationResourceClient) Create(ctx context.Context, input *InvitationCreateInput) (*InvitationCreateOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.create,
@@ -24911,7 +24918,7 @@ func (res *InvitationResourceClient) Create(ctx context.Context, input *Invitati
 }
 
 // List - Lists pending invitations in the caller's account.
-// Requires permission action iam:Get over resource iam:Invitation
+// Requires permission action iam:Get over resource iam:Invitation, and lists only the invitations the grant names
 func (res *InvitationResourceClient) List(ctx context.Context, input *InvitationListInput) (*InvitationListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -24925,7 +24932,7 @@ func (res *InvitationResourceClient) List(ctx context.Context, input *Invitation
 }
 
 // Revoke - Revokes a pending invitation by id in the caller's account.
-// Requires permission action iam:RevokeInvitation over resource iam:Invitation
+// Requires permission action iam:Destroy over resource iam:Invitation
 func (res *InvitationResourceClient) Revoke(ctx context.Context, input *InvitationRevokeInput) (*InvitationRevokeOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.revoke,
@@ -25051,7 +25058,7 @@ func newSessionResourceClient(
 // KeepAlive - Slides the calling credential's idle window forward (keep-alive heartbeat
 // for idle periods; ordinary activity already slides it). Does not mint new
 // credentials. The same access key stays valid, with a later expiry.
-// Requires permission action iam:KeepAliveSession over resource iam:Session(<accessKeyID>)
+// Requires permission action iam:Update over resource iam:Session(<accessKeyID>)
 func (res *SessionResourceClient) KeepAlive(ctx context.Context, input *SessionKeepAliveInput) (*SessionKeepAliveOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.keepAlive,
@@ -25066,7 +25073,7 @@ func (res *SessionResourceClient) KeepAlive(ctx context.Context, input *SessionK
 
 // Revoke - Revokes (deletes) the calling credential: self logout. The next request
 // signed with this credential is rejected. Works for role and user credentials.
-// Requires permission action iam:RevokeSession over resource iam:Session(<accessKeyID>)
+// Requires permission action iam:Destroy over resource iam:Session(<accessKeyID>)
 func (res *SessionResourceClient) Revoke(ctx context.Context, input *SessionRevokeInput) (*SessionRevokeOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.revoke,
@@ -25111,7 +25118,7 @@ func (res *SessionResourceClient) Identity(ctx context.Context, input *SessionId
 //
 // There is no accountName input. The redeeming device continues this session, in
 // this account, as this principal, so there is no target to name.
-// Requires permission action iam:BeginHandoffSession over resource iam:Session(<accessKeyID>)
+// Requires permission action iam:BeginHandoff over resource iam:Session(<accessKeyID>)
 func (res *SessionResourceClient) BeginHandoff(ctx context.Context, input *SessionBeginHandoffInput) (*SessionBeginHandoffOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.beginHandoff,
