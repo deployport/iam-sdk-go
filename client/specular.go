@@ -7150,6 +7150,13 @@ type UserSSHKey struct {
 	// the GitHub user whose published keys this key arrived with, and ABSENT otherwise. Present
 	// exactly when origin is GitHub
 	GithubLogin *string `json:"githubLogin,omitempty" yaml:"githubLogin,omitempty"`
+	// when this key last opened an SSH session through the gateway, up to an hour behind. ABSENT
+	// when it never has
+	LastUsedAt *time.Time `json:"lastUsedAt,omitempty" yaml:"lastUsedAt,omitempty"`
+	// the private key file name on the computer of the person who added this key, ASSUMING they ran
+	// the ssh-keygen command we generated for them, e.g. "~/.ssh/id_ed25519_deployport_azu12".
+	// Machinery prints it after -i
+	LocalPrivateKeyFile *string `json:"localPrivateKeyFile,omitempty" yaml:"localPrivateKeyFile,omitempty"`
 	// what added this key. A key stored before sources existed carries no attribute and reads
 	// as Submitted, which is the answer that needs no migration
 	Origin UserSSHKeyOrigin `json:"origin,omitempty" yaml:"origin,omitempty"`
@@ -7198,6 +7205,26 @@ func (e *UserSSHKey) GetGithubLogin() *string {
 // SetGithubLogin sets the value for the field githubLogin
 func (e *UserSSHKey) SetGithubLogin(githubLogin *string) {
 	e.GithubLogin = githubLogin
+}
+
+// GetLastUsedAt returns the value for the field lastUsedAt
+func (e *UserSSHKey) GetLastUsedAt() *time.Time {
+	return e.LastUsedAt
+}
+
+// SetLastUsedAt sets the value for the field lastUsedAt
+func (e *UserSSHKey) SetLastUsedAt(lastUsedAt *time.Time) {
+	e.LastUsedAt = lastUsedAt
+}
+
+// GetLocalPrivateKeyFile returns the value for the field localPrivateKeyFile
+func (e *UserSSHKey) GetLocalPrivateKeyFile() *string {
+	return e.LocalPrivateKeyFile
+}
+
+// SetLocalPrivateKeyFile sets the value for the field localPrivateKeyFile
+func (e *UserSSHKey) SetLocalPrivateKeyFile(localPrivateKeyFile *string) {
+	e.LocalPrivateKeyFile = localPrivateKeyFile
 }
 
 // GetOrigin returns the value for the field origin
@@ -7487,6 +7514,73 @@ func (e *InvalidSSHKeyTitleError) UnmarshalJSON(data []byte) error {
 // MarshalJSON implements json.Marshaler
 func (e InvalidSSHKeyTitleError) MarshalJSON() ([]byte, error) {
 	alias := invalidSSHKeyTitleErrorAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewInvalidSSHKeyFileError creates a new InvalidSSHKeyFileError
+func NewInvalidSSHKeyFileError() *InvalidSSHKeyFileError {
+	s := &InvalidSSHKeyFileError{}
+	s.InitializeDefaults()
+	return s
+}
+
+// InvalidSSHKeyFileError - Occurs when the submitted local private key file name uses a character other than A-Z a-z 0-9 . _ ~ / -, or is longer than 120 characters. The message names what is wrong with it.
+type InvalidSSHKeyFileError struct {
+	Message string `json:"message,omitempty" yaml:"message,omitempty"`
+}
+
+// Error implements the error interface
+func (e *InvalidSSHKeyFileError) Error() string {
+	return e.GetMessage()
+}
+
+// Is indicates whether the given error chain contains an error of type [InvalidSSHKeyFileError]
+func (e *InvalidSSHKeyFileError) Is(err error) bool {
+	_, ok := err.(*InvalidSSHKeyFileError)
+	return ok
+}
+
+// IsInvalidSSHKeyFileError indicates whether the given error chain contains an error of type [InvalidSSHKeyFileError]
+func IsInvalidSSHKeyFileError(err error) bool {
+	return errors.Is(err, &InvalidSSHKeyFileError{})
+}
+
+// GetMessage returns the value for the field message
+func (e *InvalidSSHKeyFileError) GetMessage() string {
+	return e.Message
+}
+
+// SetMessage sets the value for the field message
+func (e *InvalidSSHKeyFileError) SetMessage(message string) {
+	e.Message = message
+}
+
+// StructPath returns StructPath
+func (e *InvalidSSHKeyFileError) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathInvalidSSHKeyFileError.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *InvalidSSHKeyFileError) InitializeDefaults() {
+}
+
+// invalidSSHKeyFileErrorAlias is defined to help pre and post JSON marshaling without recursive loops
+type invalidSSHKeyFileErrorAlias InvalidSSHKeyFileError
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *InvalidSSHKeyFileError) UnmarshalJSON(data []byte) error {
+	var alias invalidSSHKeyFileErrorAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*InvalidSSHKeyFileError)(&alias)).InitializeDefaults()
+	*e = InvalidSSHKeyFileError(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e InvalidSSHKeyFileError) MarshalJSON() ([]byte, error) {
+	alias := invalidSSHKeyFileErrorAlias(e)
 	return json.Marshal(alias)
 }
 
@@ -9282,6 +9376,9 @@ func NewUserSSHKeyCreateInput() *UserSSHKeyCreateInput {
 
 // UserSSHKeyCreateInput struct
 type UserSSHKeyCreateInput struct {
+	// the private key file name on the caller's computer, e.g.
+	// "~/.ssh/id_ed25519_deployport_azu12". Absent stores none
+	LocalPrivateKeyFile *string `json:"localPrivateKeyFile,omitempty" yaml:"localPrivateKeyFile,omitempty"`
 	// the public key, in OpenSSH authorized_keys form
 	PublicKey string `json:"publicKey,omitempty" yaml:"publicKey,omitempty"`
 	// what to call this key, at most 160 characters. Absent derives it from the
@@ -9292,6 +9389,16 @@ type UserSSHKeyCreateInput struct {
 	// iam:ServicePrincipal(<name>), with the ServicePrincipal SSH key actions. Naming somebody else is how an
 	// administrator seeds a key at onboarding, or for a person whose SSO is broken
 	Username *string `json:"username,omitempty" yaml:"username,omitempty"`
+}
+
+// GetLocalPrivateKeyFile returns the value for the field localPrivateKeyFile
+func (e *UserSSHKeyCreateInput) GetLocalPrivateKeyFile() *string {
+	return e.LocalPrivateKeyFile
+}
+
+// SetLocalPrivateKeyFile sets the value for the field localPrivateKeyFile
+func (e *UserSSHKeyCreateInput) SetLocalPrivateKeyFile(localPrivateKeyFile *string) {
+	e.LocalPrivateKeyFile = localPrivateKeyFile
 }
 
 // GetPublicKey returns the value for the field publicKey
@@ -9732,6 +9839,132 @@ func (e *UserSSHKeySetTitleOutput) UnmarshalJSON(data []byte) error {
 // MarshalJSON implements json.Marshaler
 func (e UserSSHKeySetTitleOutput) MarshalJSON() ([]byte, error) {
 	alias := userSSHKeySetTitleOutputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewUserSSHKeySetLocalPrivateKeyFileInput creates a new UserSSHKeySetLocalPrivateKeyFileInput
+func NewUserSSHKeySetLocalPrivateKeyFileInput() *UserSSHKeySetLocalPrivateKeyFileInput {
+	s := &UserSSHKeySetLocalPrivateKeyFileInput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// UserSSHKeySetLocalPrivateKeyFileInput struct
+type UserSSHKeySetLocalPrivateKeyFileInput struct {
+	Fingerprint string `json:"fingerprint,omitempty" yaml:"fingerprint,omitempty"`
+	// absent clears it
+	LocalPrivateKeyFile *string `json:"localPrivateKeyFile,omitempty" yaml:"localPrivateKeyFile,omitempty"`
+	// absent means the calling principal, as on Create, List and Destroy
+	Username *string `json:"username,omitempty" yaml:"username,omitempty"`
+}
+
+// GetFingerprint returns the value for the field fingerprint
+func (e *UserSSHKeySetLocalPrivateKeyFileInput) GetFingerprint() string {
+	return e.Fingerprint
+}
+
+// SetFingerprint sets the value for the field fingerprint
+func (e *UserSSHKeySetLocalPrivateKeyFileInput) SetFingerprint(fingerprint string) {
+	e.Fingerprint = fingerprint
+}
+
+// GetLocalPrivateKeyFile returns the value for the field localPrivateKeyFile
+func (e *UserSSHKeySetLocalPrivateKeyFileInput) GetLocalPrivateKeyFile() *string {
+	return e.LocalPrivateKeyFile
+}
+
+// SetLocalPrivateKeyFile sets the value for the field localPrivateKeyFile
+func (e *UserSSHKeySetLocalPrivateKeyFileInput) SetLocalPrivateKeyFile(localPrivateKeyFile *string) {
+	e.LocalPrivateKeyFile = localPrivateKeyFile
+}
+
+// GetUsername returns the value for the field username
+func (e *UserSSHKeySetLocalPrivateKeyFileInput) GetUsername() *string {
+	return e.Username
+}
+
+// SetUsername sets the value for the field username
+func (e *UserSSHKeySetLocalPrivateKeyFileInput) SetUsername(username *string) {
+	e.Username = username
+}
+
+// StructPath returns StructPath
+func (e *UserSSHKeySetLocalPrivateKeyFileInput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathUserSSHKeySetLocalPrivateKeyFileInput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *UserSSHKeySetLocalPrivateKeyFileInput) InitializeDefaults() {
+}
+
+// userSSHKeySetLocalPrivateKeyFileInputAlias is defined to help pre and post JSON marshaling without recursive loops
+type userSSHKeySetLocalPrivateKeyFileInputAlias UserSSHKeySetLocalPrivateKeyFileInput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *UserSSHKeySetLocalPrivateKeyFileInput) UnmarshalJSON(data []byte) error {
+	var alias userSSHKeySetLocalPrivateKeyFileInputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*UserSSHKeySetLocalPrivateKeyFileInput)(&alias)).InitializeDefaults()
+	*e = UserSSHKeySetLocalPrivateKeyFileInput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e UserSSHKeySetLocalPrivateKeyFileInput) MarshalJSON() ([]byte, error) {
+	alias := userSSHKeySetLocalPrivateKeyFileInputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewUserSSHKeySetLocalPrivateKeyFileOutput creates a new UserSSHKeySetLocalPrivateKeyFileOutput
+func NewUserSSHKeySetLocalPrivateKeyFileOutput() *UserSSHKeySetLocalPrivateKeyFileOutput {
+	s := &UserSSHKeySetLocalPrivateKeyFileOutput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// UserSSHKeySetLocalPrivateKeyFileOutput struct
+type UserSSHKeySetLocalPrivateKeyFileOutput struct {
+	SshKey *UserSSHKey `json:"sshKey,omitempty" yaml:"sshKey,omitempty"`
+}
+
+// GetSshKey returns the value for the field sshKey
+func (e *UserSSHKeySetLocalPrivateKeyFileOutput) GetSshKey() *UserSSHKey {
+	return e.SshKey
+}
+
+// SetSshKey sets the value for the field sshKey
+func (e *UserSSHKeySetLocalPrivateKeyFileOutput) SetSshKey(sshKey *UserSSHKey) {
+	e.SshKey = sshKey
+}
+
+// StructPath returns StructPath
+func (e *UserSSHKeySetLocalPrivateKeyFileOutput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathUserSSHKeySetLocalPrivateKeyFileOutput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *UserSSHKeySetLocalPrivateKeyFileOutput) InitializeDefaults() {
+}
+
+// userSSHKeySetLocalPrivateKeyFileOutputAlias is defined to help pre and post JSON marshaling without recursive loops
+type userSSHKeySetLocalPrivateKeyFileOutputAlias UserSSHKeySetLocalPrivateKeyFileOutput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *UserSSHKeySetLocalPrivateKeyFileOutput) UnmarshalJSON(data []byte) error {
+	var alias userSSHKeySetLocalPrivateKeyFileOutputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*UserSSHKeySetLocalPrivateKeyFileOutput)(&alias)).InitializeDefaults()
+	*e = UserSSHKeySetLocalPrivateKeyFileOutput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e UserSSHKeySetLocalPrivateKeyFileOutput) MarshalJSON() ([]byte, error) {
+	alias := userSSHKeySetLocalPrivateKeyFileOutputAlias(e)
 	return json.Marshal(alias)
 }
 
@@ -19522,6 +19755,15 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	if err != nil {
 		return nil, err
 	}
+	localSpecularMeta.structPathInvalidSSHKeyFileError, err = pk.NewType(
+		"InvalidSSHKeyFileError",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewInvalidSSHKeyFileError()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
 	localSpecularMeta.structPathUserGitHubKeySource, err = pk.NewType(
 		"UserGitHubKeySource",
 		clientruntime.TypeBuilder(func() clientruntime.Struct {
@@ -19868,6 +20110,24 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 		"UserSSHKeySetTitleOutput",
 		clientruntime.TypeBuilder(func() clientruntime.Struct {
 			return NewUserSSHKeySetTitleOutput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathUserSSHKeySetLocalPrivateKeyFileInput, err = pk.NewType(
+		"UserSSHKeySetLocalPrivateKeyFileInput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewUserSSHKeySetLocalPrivateKeyFileInput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathUserSSHKeySetLocalPrivateKeyFileOutput, err = pk.NewType(
+		"UserSSHKeySetLocalPrivateKeyFileOutput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewUserSSHKeySetLocalPrivateKeyFileOutput()
 		}),
 	)
 	if err != nil {
@@ -21693,6 +21953,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(SpecularMeta().UserNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidSSHPublicKeyErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidSSHKeyTitleErrorStruct())
+	op.RegisterProblemType(SpecularMeta().InvalidSSHKeyFileErrorStruct())
 	op.RegisterProblemType(SpecularMeta().SSHKeyAlreadyExistsErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
@@ -21733,6 +21994,20 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidSSHKeyTitleErrorStruct())
+	op.RegisterProblemType(SpecularMeta().UserNotFoundErrorStruct())
+
+	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
+
+	op, err = resUserSSHKey.NewOperation("SetLocalPrivateKeyFile")
+	if err != nil {
+		return nil, err
+	}
+
+	op.SetInput(SpecularMeta().UserSSHKeySetLocalPrivateKeyFileInputStruct())
+	op.SetOutput(SpecularMeta().UserSSHKeySetLocalPrivateKeyFileInputStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(SpecularMeta().InvalidSSHKeyFileErrorStruct())
 	op.RegisterProblemType(SpecularMeta().UserNotFoundErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
@@ -23381,7 +23656,7 @@ func newUserAccessKeyResourceClient(
 }
 
 // Create - Creates a new access key for the given user
-// Requires permission action iam:Create over resource iam:User(<username>).AccessKey
+// Requires permission action iam:Create over resource iam:User(<username>).AccessKey(<accessKeyID>), where accessKeyID is the id this call mints
 func (res *UserAccessKeyResourceClient) Create(ctx context.Context, input *UserAccessKeyCreateInput) (*UserAccessKeyCreateOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.create,
@@ -23490,12 +23765,13 @@ func (res *UserIdentityPolicyResourceClient) Detach(ctx context.Context, input *
 
 // UserSSHKeyResourceClient is the UserSSHKeyResourceClient resource client
 type UserSSHKeyResourceClient struct {
-	transport clientruntime.Transport
-	res       *clientruntime.Resource
-	create    *clientruntime.Operation
-	list      *clientruntime.Operation
-	destroy   *clientruntime.Operation
-	setTitle  *clientruntime.Operation
+	transport              clientruntime.Transport
+	res                    *clientruntime.Resource
+	create                 *clientruntime.Operation
+	list                   *clientruntime.Operation
+	destroy                *clientruntime.Operation
+	setTitle               *clientruntime.Operation
+	setLocalPrivateKeyFile *clientruntime.Operation
 }
 
 func newUserSSHKeyResourceClient(
@@ -23511,12 +23787,13 @@ func newUserSSHKeyResourceClient(
 	r.list = res.FindOperation("List")
 	r.destroy = res.FindOperation("Destroy")
 	r.setTitle = res.FindOperation("SetTitle")
+	r.setLocalPrivateKeyFile = res.FindOperation("SetLocalPrivateKeyFile")
 	return r, nil
 }
 
 // Create - Adds a public key to the given user
 // A key stored anywhere else, in this account or another, is refused with SSHKeyAlreadyExistsError, including a key the same person stored in another account. A key cannot be added in the global account.
-// Requires permission action iam:Create over resource iam:User(<username>).SSHKey
+// Requires permission action iam:Create over resource iam:User(<username>).SSHKey(<fingerprint>), the fingerprint of publicKey
 func (res *UserSSHKeyResourceClient) Create(ctx context.Context, input *UserSSHKeyCreateInput) (*UserSSHKeyCreateOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.create,
@@ -23531,7 +23808,7 @@ func (res *UserSSHKeyResourceClient) Create(ctx context.Context, input *UserSSHK
 
 // List - Returns the SSH keys for the given user or the calling principal
 // It answers the keys this user stores in this account, and nothing from another account.
-// Requires permission action iam:Get over resource iam:User(<username>).SSHKey
+// Requires permission action iam:Get over resource iam:User(<username>).SSHKey(<fingerprint>) for each key it answers, and is refused when the caller may read no SSH key
 func (res *UserSSHKeyResourceClient) List(ctx context.Context, input *UserSSHKeyListInput) (*UserSSHKeyListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -23572,6 +23849,20 @@ func (res *UserSSHKeyResourceClient) SetTitle(ctx context.Context, input *UserSS
 	return output, nil
 }
 
+// SetLocalPrivateKeyFile - Sets or clears the private key file name one of a person's keys carries
+// Requires permission action iam:Update over resource iam:User(<username>).SSHKey(<fingerprint>)
+func (res *UserSSHKeyResourceClient) SetLocalPrivateKeyFile(ctx context.Context, input *UserSSHKeySetLocalPrivateKeyFileInput) (*UserSSHKeySetLocalPrivateKeyFileOutput, error) {
+	o, err := res.transport.Execute(ctx, &clientruntime.Request{
+		Operation: res.setLocalPrivateKeyFile,
+		Input:     input,
+	})
+	if err != nil {
+		return nil, err
+	}
+	output := o.(*UserSSHKeySetLocalPrivateKeyFileOutput)
+	return output, nil
+}
+
 // UserGitHubKeySourceResourceClient is the UserGitHubKeySourceResourceClient resource client
 type UserGitHubKeySourceResourceClient struct {
 	transport clientruntime.Transport
@@ -23600,7 +23891,7 @@ func newUserGitHubKeySourceResourceClient(
 
 // Sync - Reads every key the GitHub user publishes and adds the ones this platform does not have yet. The first call is the import and every later call for the same login is the re-sync.
 // A KEY LEFT OUT OF THE SELECTION IS REMEMBERED AS OMITTED, so the next sync leaves it out too and the person does not have to say it again.
-// Requires permission action iam:Create over resource iam:User(<username>).GitHubKeySource(<login>), and iam:Create over resource iam:User(<username>).SSHKey(*)
+// Requires permission action iam:Create over resource iam:User(<username>).GitHubKeySource(<login>), and iam:Create over resource iam:User(<username>).SSHKey(<fingerprint>) for each key it adds: it is refused when the caller may add no SSH key, and a key the caller may not add is answered in skipped
 func (res *UserGitHubKeySourceResourceClient) Sync(ctx context.Context, input *UserGitHubKeySourceSyncInput) (*UserGitHubKeySourceSyncOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.sync,
@@ -23628,7 +23919,7 @@ func (res *UserGitHubKeySourceResourceClient) Preview(ctx context.Context, input
 }
 
 // List - Returns the GitHub users whose keys this user imports
-// Requires permission action iam:Get over resource iam:User(<username>).GitHubKeySource
+// Requires permission action iam:Get over resource iam:User(<username>).GitHubKeySource(<login>) for each source it answers, and is refused when the caller may read no GitHub key source
 func (res *UserGitHubKeySourceResourceClient) List(ctx context.Context, input *UserGitHubKeySourceListInput) (*UserGitHubKeySourceListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -23642,7 +23933,7 @@ func (res *UserGitHubKeySourceResourceClient) List(ctx context.Context, input *U
 }
 
 // Remove - Stops importing a GitHub user's keys AND removes the keys that source added, so the access it granted ends with it. Keys the person submitted are never touched.
-// Requires permission action iam:Destroy over resource iam:User(<username>).GitHubKeySource(<login>), and iam:Destroy over resource iam:User(<username>).SSHKey(*)
+// Requires permission action iam:Destroy over resource iam:User(<username>).GitHubKeySource(<login>), and iam:Destroy over resource iam:User(<username>).SSHKey(<fingerprint>) for each key that source added: it is refused, and removes nothing, when the caller may not remove one of them
 func (res *UserGitHubKeySourceResourceClient) Remove(ctx context.Context, input *UserGitHubKeySourceRemoveInput) (*UserGitHubKeySourceRemoveOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.remove,
@@ -23833,7 +24124,7 @@ func newServicePrincipalAccessKeyResourceClient(
 }
 
 // Create - Creates an access key for the service principal
-// Requires permission action iam:Create over resource iam:ServicePrincipal(<name>).AccessKey
+// Requires permission action iam:Create over resource iam:ServicePrincipal(<name>).AccessKey(<accessKeyID>), where accessKeyID is the id this call mints
 func (res *ServicePrincipalAccessKeyResourceClient) Create(ctx context.Context, input *ServicePrincipalAccessKeyCreateInput) (*ServicePrincipalAccessKeyCreateOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.create,
@@ -23967,7 +24258,7 @@ func newServicePrincipalSSHKeyResourceClient(
 }
 
 // Create - Adds a public key to the service principal
-// Requires permission action iam:Create over resource iam:ServicePrincipal(<name>).SSHKey
+// Requires permission action iam:Create over resource iam:ServicePrincipal(<name>).SSHKey(<fingerprint>), the fingerprint of publicKey
 func (res *ServicePrincipalSSHKeyResourceClient) Create(ctx context.Context, input *ServicePrincipalSSHKeyCreateInput) (*ServicePrincipalSSHKeyCreateOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.create,
@@ -23981,7 +24272,7 @@ func (res *ServicePrincipalSSHKeyResourceClient) Create(ctx context.Context, inp
 }
 
 // List - Returns the service principal's SSH keys in this account
-// Requires permission action iam:Get over resource iam:ServicePrincipal(<name>).SSHKey
+// Requires permission action iam:Get over resource iam:ServicePrincipal(<name>).SSHKey(<fingerprint>) for each key it answers, and is refused when the caller may read no SSH key
 func (res *ServicePrincipalSSHKeyResourceClient) List(ctx context.Context, input *ServicePrincipalSSHKeyListInput) (*ServicePrincipalSSHKeyListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -24346,7 +24637,7 @@ func (res *RoleTrustPolicyResourceClient) Attach(ctx context.Context, input *Rol
 }
 
 // List - List returns the trust policies attached to a role.
-// Requires permission action iam:Get over resource iam:Role(<rolename>).TrustPolicy
+// Requires permission action iam:Get over resource iam:Role(<rolename>).TrustPolicy(<trustPolicyName>) for each trust policy it answers, and is refused when the caller may read no role trust policy
 func (res *RoleTrustPolicyResourceClient) List(ctx context.Context, input *RoleTrustPolicyListInput) (*RoleTrustPolicyListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -24520,7 +24811,7 @@ func (res *GroupMemberResourceClient) Remove(ctx context.Context, input *GroupMe
 }
 
 // List - Lists a group's members, users and service principals.
-// Requires permission action iam:Get over resource iam:Group(<name>).Member
+// Requires permission action iam:Get over resource iam:Group(<name>).Member(<username>) for each member it answers, and is refused when the caller may read no group member
 func (res *GroupMemberResourceClient) List(ctx context.Context, input *GroupMemberListInput) (*GroupMemberListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -24723,7 +25014,7 @@ func newIdentityPolicyAttachmentResourceClient(
 }
 
 // List - List attachments of an identity policy
-// Requires permission action iam:Get over resource iam:IdentityPolicy(<name>).Attachment
+// Requires permission action iam:Get over resource iam:User(<username>).IdentityPolicy(<name>), iam:ServicePrincipal(<servicePrincipalName>).IdentityPolicy(<name>), iam:Role(<rolename>).IdentityPolicy(<name>) or iam:Group(<groupname>).IdentityPolicy(<name>) for each attachment it answers, the resource Attach and Detach name, and is refused when the caller may read no identity policy of a user, service principal, role or group
 func (res *IdentityPolicyAttachmentResourceClient) List(ctx context.Context, input *IdentityPolicyAttachmentListInput) (*IdentityPolicyAttachmentListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -24860,7 +25151,7 @@ func newTrustPolicyAttachmentResourceClient(
 }
 
 // List - Lists the roles a trust policy is attached to.
-// Requires permission action iam:Get over resource iam:TrustPolicy(<name>).Attachment
+// Requires permission action iam:Get over resource iam:Role(<rolename>).TrustPolicy(<name>) for each attachment it answers, the resource Attach and Detach name, and is refused when the caller may read no role trust policy
 func (res *TrustPolicyAttachmentResourceClient) List(ctx context.Context, input *TrustPolicyAttachmentListInput) (*TrustPolicyAttachmentListOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.list,
@@ -24904,7 +25195,7 @@ func newInvitationResourceClient(
 }
 
 // Create - Invites a person by email to become a member of the caller's account.
-// Requires permission action iam:Create over resource iam:Invitation
+// Requires permission action iam:Create over some resource iam:Invitation(<id>): it is refused only when the caller may create no invitation
 func (res *InvitationResourceClient) Create(ctx context.Context, input *InvitationCreateInput) (*InvitationCreateOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.create,
@@ -25014,7 +25305,7 @@ func newServiceBearerTokenResourceClient(
 
 // Get - Generates a temporary authorization token for accessing a a service or feature in a service that only supports bearer tokens
 // The operations the token are limited to IAM permissions
-// Requires permission to execute "iam:GetServiceBearerToken" over "*"
+// Requires permission action iam:GetServiceBearerToken over resource iam:Session(<accessKeyID>), the session of the calling credential
 func (res *ServiceBearerTokenResourceClient) Get(ctx context.Context, input *ServiceBearerTokenGetInput) (*ServiceBearerTokenGetOutput, error) {
 	o, err := res.transport.Execute(ctx, &clientruntime.Request{
 		Operation: res.get,
@@ -25499,6 +25790,7 @@ type SpecularMetaInfo struct {
 	structPathInvalidSSHPublicKeyError                                    *clientruntime.StructDefinition
 	structPathSSHKeyAlreadyExistsError                                    *clientruntime.StructDefinition
 	structPathInvalidSSHKeyTitleError                                     *clientruntime.StructDefinition
+	structPathInvalidSSHKeyFileError                                      *clientruntime.StructDefinition
 	structPathUserGitHubKeySource                                         *clientruntime.StructDefinition
 	structPathUserSSHKeyImportSkip                                        *clientruntime.StructDefinition
 	structPathUserGitHubKeyPreview                                        *clientruntime.StructDefinition
@@ -25538,6 +25830,8 @@ type SpecularMetaInfo struct {
 	structPathUserSSHKeyDestroyOutput                                     *clientruntime.StructDefinition
 	structPathUserSSHKeySetTitleInput                                     *clientruntime.StructDefinition
 	structPathUserSSHKeySetTitleOutput                                    *clientruntime.StructDefinition
+	structPathUserSSHKeySetLocalPrivateKeyFileInput                       *clientruntime.StructDefinition
+	structPathUserSSHKeySetLocalPrivateKeyFileOutput                      *clientruntime.StructDefinition
 	structPathUserGitHubKeySourceSyncInput                                *clientruntime.StructDefinition
 	structPathUserGitHubKeySourceSyncOutput                               *clientruntime.StructDefinition
 	structPathUserGitHubKeySourcePreviewInput                             *clientruntime.StructDefinition
@@ -26231,6 +26525,11 @@ func (m *SpecularMetaInfo) InvalidSSHKeyTitleErrorStruct() *clientruntime.Struct
 	return m.structPathInvalidSSHKeyTitleError
 }
 
+// InvalidSSHKeyFileErrorStruct allows easy access to structure
+func (m *SpecularMetaInfo) InvalidSSHKeyFileErrorStruct() *clientruntime.StructDefinition {
+	return m.structPathInvalidSSHKeyFileError
+}
+
 // UserGitHubKeySourceStruct allows easy access to structure
 func (m *SpecularMetaInfo) UserGitHubKeySourceStruct() *clientruntime.StructDefinition {
 	return m.structPathUserGitHubKeySource
@@ -26424,6 +26723,16 @@ func (m *SpecularMetaInfo) UserSSHKeySetTitleInputStruct() *clientruntime.Struct
 // UserSSHKeySetTitleOutputStruct allows easy access to structure
 func (m *SpecularMetaInfo) UserSSHKeySetTitleOutputStruct() *clientruntime.StructDefinition {
 	return m.structPathUserSSHKeySetTitleOutput
+}
+
+// UserSSHKeySetLocalPrivateKeyFileInputStruct allows easy access to structure
+func (m *SpecularMetaInfo) UserSSHKeySetLocalPrivateKeyFileInputStruct() *clientruntime.StructDefinition {
+	return m.structPathUserSSHKeySetLocalPrivateKeyFileInput
+}
+
+// UserSSHKeySetLocalPrivateKeyFileOutputStruct allows easy access to structure
+func (m *SpecularMetaInfo) UserSSHKeySetLocalPrivateKeyFileOutputStruct() *clientruntime.StructDefinition {
+	return m.structPathUserSSHKeySetLocalPrivateKeyFileOutput
 }
 
 // UserGitHubKeySourceSyncInputStruct allows easy access to structure
