@@ -3,7 +3,7 @@ module go.deployport.com/iam-sdk
 go 1.24.0
 
 require (
-	go.deployport.com/api-services-corelib v0.10.0
+	go.deployport.com/api-services-corelib v0.12.0
 	go.deployport.com/specular-runtime v0.7.2
 )
 

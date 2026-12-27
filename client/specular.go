@@ -801,6 +801,8 @@ type UserInformation struct {
 	// This value is always set. An absent value indicates a server fault, not a state.
 	CreatedAt   *time.Time `json:"createdAt,omitempty" yaml:"createdAt,omitempty"`
 	Description string     `json:"description,omitempty" yaml:"description,omitempty"`
+	// present while the account is suspended, for any reason, and this person is not an owner and may not execute billing:Get over billing:Wallet: it cannot sign in and its credentials are inert until the suspension ends. It is when the earliest reason began; billing's Wallet.suspension says why. active does not change
+	DisabledByAccountSuspensionAt *time.Time `json:"disabledByAccountSuspensionAt,omitempty" yaml:"disabledByAccountSuspensionAt,omitempty"`
 	// DRN of this user, e.g. iam:User(johan)
 	Drn string `json:"drn,omitempty" yaml:"drn,omitempty"`
 	// the person's SSO identity. Always set; absent indicates a server fault
@@ -836,6 +838,16 @@ func (e *UserInformation) GetDescription() string {
 // SetDescription sets the value for the field description
 func (e *UserInformation) SetDescription(description string) {
 	e.Description = description
+}
+
+// GetDisabledByAccountSuspensionAt returns the value for the field disabledByAccountSuspensionAt
+func (e *UserInformation) GetDisabledByAccountSuspensionAt() *time.Time {
+	return e.DisabledByAccountSuspensionAt
+}
+
+// SetDisabledByAccountSuspensionAt sets the value for the field disabledByAccountSuspensionAt
+func (e *UserInformation) SetDisabledByAccountSuspensionAt(disabledByAccountSuspensionAt *time.Time) {
+	e.DisabledByAccountSuspensionAt = disabledByAccountSuspensionAt
 }
 
 // GetDrn returns the value for the field drn
@@ -911,6 +923,8 @@ type ServicePrincipalInformation struct {
 	// This value is always set. An absent value indicates a server fault, not a state.
 	CreatedAt   *time.Time `json:"createdAt,omitempty" yaml:"createdAt,omitempty"`
 	Description string     `json:"description,omitempty" yaml:"description,omitempty"`
+	// present while the account is suspended, for any reason, and this is a service principal the account created, other than the oldest: it cannot authenticate and its credentials are inert until the suspension ends. It is when the earliest reason began; billing's Wallet.suspension says why. active does not change
+	DisabledByAccountSuspensionAt *time.Time `json:"disabledByAccountSuspensionAt,omitempty" yaml:"disabledByAccountSuspensionAt,omitempty"`
 	// DRN of this service principal, e.g. iam:ServicePrincipal(ci-deployer)
 	Drn string `json:"drn,omitempty" yaml:"drn,omitempty"`
 	// present only when a service manages it: the account may view it but not change it or its access keys
@@ -946,6 +960,16 @@ func (e *ServicePrincipalInformation) GetDescription() string {
 // SetDescription sets the value for the field description
 func (e *ServicePrincipalInformation) SetDescription(description string) {
 	e.Description = description
+}
+
+// GetDisabledByAccountSuspensionAt returns the value for the field disabledByAccountSuspensionAt
+func (e *ServicePrincipalInformation) GetDisabledByAccountSuspensionAt() *time.Time {
+	return e.DisabledByAccountSuspensionAt
+}
+
+// SetDisabledByAccountSuspensionAt sets the value for the field disabledByAccountSuspensionAt
+func (e *ServicePrincipalInformation) SetDisabledByAccountSuspensionAt(disabledByAccountSuspensionAt *time.Time) {
+	e.DisabledByAccountSuspensionAt = disabledByAccountSuspensionAt
 }
 
 // GetDrn returns the value for the field drn
@@ -1289,6 +1313,8 @@ type RoleInformation struct {
 	// This value is always set. An absent value indicates a server fault, not a state.
 	CreatedAt   *time.Time `json:"createdAt,omitempty" yaml:"createdAt,omitempty"`
 	Description string     `json:"description,omitempty" yaml:"description,omitempty"`
+	// present while the account is suspended, for any reason, and this is a role the account created, other than the oldest: it cannot be assumed and its credentials are inert until the suspension ends. It is when the earliest reason began; billing's Wallet.suspension says why
+	DisabledByAccountSuspensionAt *time.Time `json:"disabledByAccountSuspensionAt,omitempty" yaml:"disabledByAccountSuspensionAt,omitempty"`
 	// DRN of this role, e.g. iam:Role(deployer)
 	Drn string `json:"drn,omitempty" yaml:"drn,omitempty"`
 	// present only for a service-linked role: the account may view it but not
@@ -1315,6 +1341,16 @@ func (e *RoleInformation) GetDescription() string {
 // SetDescription sets the value for the field description
 func (e *RoleInformation) SetDescription(description string) {
 	e.Description = description
+}
+
+// GetDisabledByAccountSuspensionAt returns the value for the field disabledByAccountSuspensionAt
+func (e *RoleInformation) GetDisabledByAccountSuspensionAt() *time.Time {
+	return e.DisabledByAccountSuspensionAt
+}
+
+// SetDisabledByAccountSuspensionAt sets the value for the field disabledByAccountSuspensionAt
+func (e *RoleInformation) SetDisabledByAccountSuspensionAt(disabledByAccountSuspensionAt *time.Time) {
+	e.DisabledByAccountSuspensionAt = disabledByAccountSuspensionAt
 }
 
 // GetDrn returns the value for the field drn
@@ -3760,6 +3796,82 @@ func (e AccountEntryRefusedError) MarshalJSON() ([]byte, error) {
 	return json.Marshal(alias)
 }
 
+// NewAccountPlanUsage creates a new AccountPlanUsage
+func NewAccountPlanUsage() *AccountPlanUsage {
+	s := &AccountPlanUsage{}
+	s.InitializeDefaults()
+	return s
+}
+
+// AccountPlanUsage - How much of one kind the account uses, and how much its plan permits.
+type AccountPlanUsage struct {
+	// how many it may have: what the account's subscriptions and plan include
+	Limit int32 `json:"limit,omitempty" yaml:"limit,omitempty"`
+	// the most the account's plan tier allows, bought add-ons included. Absent on Enterprise
+	TierCap *int32 `json:"tierCap,omitempty" yaml:"tierCap,omitempty"`
+	// how many it has now. It can be above limit after a canceled subscription ends, because nobody is removed
+	Used int32 `json:"used,omitempty" yaml:"used,omitempty"`
+}
+
+// GetLimit returns the value for the field limit
+func (e *AccountPlanUsage) GetLimit() int32 {
+	return e.Limit
+}
+
+// SetLimit sets the value for the field limit
+func (e *AccountPlanUsage) SetLimit(limit int32) {
+	e.Limit = limit
+}
+
+// GetTierCap returns the value for the field tierCap
+func (e *AccountPlanUsage) GetTierCap() *int32 {
+	return e.TierCap
+}
+
+// SetTierCap sets the value for the field tierCap
+func (e *AccountPlanUsage) SetTierCap(tierCap *int32) {
+	e.TierCap = tierCap
+}
+
+// GetUsed returns the value for the field used
+func (e *AccountPlanUsage) GetUsed() int32 {
+	return e.Used
+}
+
+// SetUsed sets the value for the field used
+func (e *AccountPlanUsage) SetUsed(used int32) {
+	e.Used = used
+}
+
+// StructPath returns StructPath
+func (e *AccountPlanUsage) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathAccountPlanUsage.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *AccountPlanUsage) InitializeDefaults() {
+}
+
+// accountPlanUsageAlias is defined to help pre and post JSON marshaling without recursive loops
+type accountPlanUsageAlias AccountPlanUsage
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *AccountPlanUsage) UnmarshalJSON(data []byte) error {
+	var alias accountPlanUsageAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*AccountPlanUsage)(&alias)).InitializeDefaults()
+	*e = AccountPlanUsage(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e AccountPlanUsage) MarshalJSON() ([]byte, error) {
+	alias := accountPlanUsageAlias(e)
+	return json.Marshal(alias)
+}
+
 // NewAccountCreateInput creates a new AccountCreateInput
 func NewAccountCreateInput() *AccountCreateInput {
 	s := &AccountCreateInput{}
@@ -3956,7 +4068,7 @@ func NewAccountSuggestNameInput() *AccountSuggestNameInput {
 
 // AccountSuggestNameInput struct
 type AccountSuggestNameInput struct {
-	// the text a person typed for the name, e.g. "Andres and Johan demo", which becomes "andres-and-johan-demo", with "-" and 4 digits added when that name is taken or too short. It is not stored. Absent, or text with no Latin letter in it, answers a name like "brave-harbor-4821"
+	// the text a person typed for the name, e.g. "Red and blue team demo", which becomes "red-and-blue-team-demo", with "-" and 4 digits added when that name is taken or too short. It is not stored. Absent, or text with no Latin letter in it, answers a name like "brave-harbor-4821"
 	Title *string `json:"title,omitempty" yaml:"title,omitempty"`
 }
 
@@ -4157,6 +4269,134 @@ func (e AccountGetOutput) MarshalJSON() ([]byte, error) {
 	if alias.State == AccountStateActive {
 		alias.State = ""
 	}
+	return json.Marshal(alias)
+}
+
+// NewAccountGetPlanUsageInput creates a new AccountGetPlanUsageInput
+func NewAccountGetPlanUsageInput() *AccountGetPlanUsageInput {
+	s := &AccountGetPlanUsageInput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// AccountGetPlanUsageInput struct
+type AccountGetPlanUsageInput struct {
+}
+
+// StructPath returns StructPath
+func (e *AccountGetPlanUsageInput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathAccountGetPlanUsageInput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *AccountGetPlanUsageInput) InitializeDefaults() {
+}
+
+// accountGetPlanUsageInputAlias is defined to help pre and post JSON marshaling without recursive loops
+type accountGetPlanUsageInputAlias AccountGetPlanUsageInput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *AccountGetPlanUsageInput) UnmarshalJSON(data []byte) error {
+	var alias accountGetPlanUsageInputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*AccountGetPlanUsageInput)(&alias)).InitializeDefaults()
+	*e = AccountGetPlanUsageInput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e AccountGetPlanUsageInput) MarshalJSON() ([]byte, error) {
+	alias := accountGetPlanUsageInputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewAccountGetPlanUsageOutput creates a new AccountGetPlanUsageOutput
+func NewAccountGetPlanUsageOutput() *AccountGetPlanUsageOutput {
+	s := &AccountGetPlanUsageOutput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// AccountGetPlanUsageOutput struct
+type AccountGetPlanUsageOutput struct {
+	// OIDC providers the account registered; always present
+	OidcProviders *AccountPlanUsage `json:"oidcProviders,omitempty" yaml:"oidcProviders,omitempty"`
+	// roles the account created; always present
+	Roles *AccountPlanUsage `json:"roles,omitempty" yaml:"roles,omitempty"`
+	// people besides one owner, plus invitations not yet accepted; always present
+	Seats *AccountPlanUsage `json:"seats,omitempty" yaml:"seats,omitempty"`
+	// service principals the account created; always present
+	ServicePrincipals *AccountPlanUsage `json:"servicePrincipals,omitempty" yaml:"servicePrincipals,omitempty"`
+}
+
+// GetOidcProviders returns the value for the field oidcProviders
+func (e *AccountGetPlanUsageOutput) GetOidcProviders() *AccountPlanUsage {
+	return e.OidcProviders
+}
+
+// SetOidcProviders sets the value for the field oidcProviders
+func (e *AccountGetPlanUsageOutput) SetOidcProviders(oidcProviders *AccountPlanUsage) {
+	e.OidcProviders = oidcProviders
+}
+
+// GetRoles returns the value for the field roles
+func (e *AccountGetPlanUsageOutput) GetRoles() *AccountPlanUsage {
+	return e.Roles
+}
+
+// SetRoles sets the value for the field roles
+func (e *AccountGetPlanUsageOutput) SetRoles(roles *AccountPlanUsage) {
+	e.Roles = roles
+}
+
+// GetSeats returns the value for the field seats
+func (e *AccountGetPlanUsageOutput) GetSeats() *AccountPlanUsage {
+	return e.Seats
+}
+
+// SetSeats sets the value for the field seats
+func (e *AccountGetPlanUsageOutput) SetSeats(seats *AccountPlanUsage) {
+	e.Seats = seats
+}
+
+// GetServicePrincipals returns the value for the field servicePrincipals
+func (e *AccountGetPlanUsageOutput) GetServicePrincipals() *AccountPlanUsage {
+	return e.ServicePrincipals
+}
+
+// SetServicePrincipals sets the value for the field servicePrincipals
+func (e *AccountGetPlanUsageOutput) SetServicePrincipals(servicePrincipals *AccountPlanUsage) {
+	e.ServicePrincipals = servicePrincipals
+}
+
+// StructPath returns StructPath
+func (e *AccountGetPlanUsageOutput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathAccountGetPlanUsageOutput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *AccountGetPlanUsageOutput) InitializeDefaults() {
+}
+
+// accountGetPlanUsageOutputAlias is defined to help pre and post JSON marshaling without recursive loops
+type accountGetPlanUsageOutputAlias AccountGetPlanUsageOutput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *AccountGetPlanUsageOutput) UnmarshalJSON(data []byte) error {
+	var alias accountGetPlanUsageOutputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*AccountGetPlanUsageOutput)(&alias)).InitializeDefaults()
+	*e = AccountGetPlanUsageOutput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e AccountGetPlanUsageOutput) MarshalJSON() ([]byte, error) {
+	alias := accountGetPlanUsageOutputAlias(e)
 	return json.Marshal(alias)
 }
 
@@ -7141,7 +7381,7 @@ func NewUserSSHKey() *UserSSHKey {
 
 // UserSSHKey - One public key carried by one person.
 type UserSSHKey struct {
-	// the comment OpenSSH already carries at the end of the line, e.g. "johan@laptop". It is a
+	// the comment OpenSSH already carries at the end of the line, e.g. "you@laptop". It is a
 	// LABEL a person reads and NEVER an identifier: two keys may carry the same one
 	Comment   *string    `json:"comment,omitempty" yaml:"comment,omitempty"`
 	CreatedAt *time.Time `json:"createdAt,omitempty" yaml:"createdAt,omitempty"`
@@ -7371,7 +7611,7 @@ func NewSSHKeyAlreadyExistsError() *SSHKeyAlreadyExistsError {
 type SSHKeyAlreadyExistsError struct {
 	Fingerprint string `json:"fingerprint,omitempty" yaml:"fingerprint,omitempty"`
 	Message     string `json:"message,omitempty" yaml:"message,omitempty"`
-	// the user who already holds it, so the refusal is actionable rather than only true. ABSENT when another account registered the key, because naming a person the caller cannot see would disclose more than it helps
+	// the user who already holds it, so the error is actionable rather than only true. ABSENT when another account registered the key, because naming a person the caller cannot see would disclose more than it helps
 	Username *string `json:"username,omitempty" yaml:"username,omitempty"`
 }
 
@@ -7447,6 +7687,283 @@ func (e *SSHKeyAlreadyExistsError) UnmarshalJSON(data []byte) error {
 // MarshalJSON implements json.Marshaler
 func (e SSHKeyAlreadyExistsError) MarshalJSON() ([]byte, error) {
 	alias := sSHKeyAlreadyExistsErrorAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewInvalidDescriptionError creates a new InvalidDescriptionError
+func NewInvalidDescriptionError() *InvalidDescriptionError {
+	s := &InvalidDescriptionError{}
+	s.InitializeDefaults()
+	return s
+}
+
+// InvalidDescriptionError - Occurs when a description is longer than 256 characters. The message names the limit.
+type InvalidDescriptionError struct {
+	Message string `json:"message,omitempty" yaml:"message,omitempty"`
+}
+
+// Error implements the error interface
+func (e *InvalidDescriptionError) Error() string {
+	return e.GetMessage()
+}
+
+// Is indicates whether the given error chain contains an error of type [InvalidDescriptionError]
+func (e *InvalidDescriptionError) Is(err error) bool {
+	_, ok := err.(*InvalidDescriptionError)
+	return ok
+}
+
+// IsInvalidDescriptionError indicates whether the given error chain contains an error of type [InvalidDescriptionError]
+func IsInvalidDescriptionError(err error) bool {
+	return errors.Is(err, &InvalidDescriptionError{})
+}
+
+// GetMessage returns the value for the field message
+func (e *InvalidDescriptionError) GetMessage() string {
+	return e.Message
+}
+
+// SetMessage sets the value for the field message
+func (e *InvalidDescriptionError) SetMessage(message string) {
+	e.Message = message
+}
+
+// StructPath returns StructPath
+func (e *InvalidDescriptionError) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathInvalidDescriptionError.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *InvalidDescriptionError) InitializeDefaults() {
+}
+
+// invalidDescriptionErrorAlias is defined to help pre and post JSON marshaling without recursive loops
+type invalidDescriptionErrorAlias InvalidDescriptionError
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *InvalidDescriptionError) UnmarshalJSON(data []byte) error {
+	var alias invalidDescriptionErrorAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*InvalidDescriptionError)(&alias)).InitializeDefaults()
+	*e = InvalidDescriptionError(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e InvalidDescriptionError) MarshalJSON() ([]byte, error) {
+	alias := invalidDescriptionErrorAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewSSHKeyChallenge creates a new SSHKeyChallenge
+func NewSSHKeyChallenge() *SSHKeyChallenge {
+	s := &SSHKeyChallenge{}
+	s.InitializeDefaults()
+	return s
+}
+
+// SSHKeyChallenge - A text a person signs with the private key of a public key they add, to prove they have it. It expires after 10 minutes and names one key for one user.
+type SSHKeyChallenge struct {
+	// the text to sign, exactly as given
+	Challenge string `json:"challenge,omitempty" yaml:"challenge,omitempty"`
+	// when the challenge stops being accepted
+	ExpiresAt *time.Time `json:"expiresAt,omitempty" yaml:"expiresAt,omitempty"`
+	// the namespace to sign in, as ssh-keygen -Y sign -n takes it
+	Namespace string `json:"namespace,omitempty" yaml:"namespace,omitempty"`
+}
+
+// GetChallenge returns the value for the field challenge
+func (e *SSHKeyChallenge) GetChallenge() string {
+	return e.Challenge
+}
+
+// SetChallenge sets the value for the field challenge
+func (e *SSHKeyChallenge) SetChallenge(challenge string) {
+	e.Challenge = challenge
+}
+
+// GetExpiresAt returns the value for the field expiresAt
+func (e *SSHKeyChallenge) GetExpiresAt() *time.Time {
+	return e.ExpiresAt
+}
+
+// SetExpiresAt sets the value for the field expiresAt
+func (e *SSHKeyChallenge) SetExpiresAt(expiresAt *time.Time) {
+	e.ExpiresAt = expiresAt
+}
+
+// GetNamespace returns the value for the field namespace
+func (e *SSHKeyChallenge) GetNamespace() string {
+	return e.Namespace
+}
+
+// SetNamespace sets the value for the field namespace
+func (e *SSHKeyChallenge) SetNamespace(namespace string) {
+	e.Namespace = namespace
+}
+
+// StructPath returns StructPath
+func (e *SSHKeyChallenge) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathSSHKeyChallenge.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *SSHKeyChallenge) InitializeDefaults() {
+}
+
+// sSHKeyChallengeAlias is defined to help pre and post JSON marshaling without recursive loops
+type sSHKeyChallengeAlias SSHKeyChallenge
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *SSHKeyChallenge) UnmarshalJSON(data []byte) error {
+	var alias sSHKeyChallengeAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*SSHKeyChallenge)(&alias)).InitializeDefaults()
+	*e = SSHKeyChallenge(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e SSHKeyChallenge) MarshalJSON() ([]byte, error) {
+	alias := sSHKeyChallengeAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewSSHKeyProofError creates a new SSHKeyProofError
+func NewSSHKeyProofError() *SSHKeyProofError {
+	s := &SSHKeyProofError{}
+	s.InitializeDefaults()
+	return s
+}
+
+// SSHKeyProofError - Occurs when the signature does not prove the caller has the private key: it is missing, malformed, made by another key, made over another challenge, or the challenge expired.
+type SSHKeyProofError struct {
+	Message string `json:"message,omitempty" yaml:"message,omitempty"`
+}
+
+// Error implements the error interface
+func (e *SSHKeyProofError) Error() string {
+	return e.GetMessage()
+}
+
+// Is indicates whether the given error chain contains an error of type [SSHKeyProofError]
+func (e *SSHKeyProofError) Is(err error) bool {
+	_, ok := err.(*SSHKeyProofError)
+	return ok
+}
+
+// IsSSHKeyProofError indicates whether the given error chain contains an error of type [SSHKeyProofError]
+func IsSSHKeyProofError(err error) bool {
+	return errors.Is(err, &SSHKeyProofError{})
+}
+
+// GetMessage returns the value for the field message
+func (e *SSHKeyProofError) GetMessage() string {
+	return e.Message
+}
+
+// SetMessage sets the value for the field message
+func (e *SSHKeyProofError) SetMessage(message string) {
+	e.Message = message
+}
+
+// StructPath returns StructPath
+func (e *SSHKeyProofError) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathSSHKeyProofError.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *SSHKeyProofError) InitializeDefaults() {
+}
+
+// sSHKeyProofErrorAlias is defined to help pre and post JSON marshaling without recursive loops
+type sSHKeyProofErrorAlias SSHKeyProofError
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *SSHKeyProofError) UnmarshalJSON(data []byte) error {
+	var alias sSHKeyProofErrorAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*SSHKeyProofError)(&alias)).InitializeDefaults()
+	*e = SSHKeyProofError(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e SSHKeyProofError) MarshalJSON() ([]byte, error) {
+	alias := sSHKeyProofErrorAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewGitHubSignInRequiredError creates a new GitHubSignInRequiredError
+func NewGitHubSignInRequiredError() *GitHubSignInRequiredError {
+	s := &GitHubSignInRequiredError{}
+	s.InitializeDefaults()
+	return s
+}
+
+// GitHubSignInRequiredError - Occurs when the person whose keys are imported has never signed in with GitHub, so this service knows no GitHub login of theirs.
+type GitHubSignInRequiredError struct {
+	Message string `json:"message,omitempty" yaml:"message,omitempty"`
+}
+
+// Error implements the error interface
+func (e *GitHubSignInRequiredError) Error() string {
+	return e.GetMessage()
+}
+
+// Is indicates whether the given error chain contains an error of type [GitHubSignInRequiredError]
+func (e *GitHubSignInRequiredError) Is(err error) bool {
+	_, ok := err.(*GitHubSignInRequiredError)
+	return ok
+}
+
+// IsGitHubSignInRequiredError indicates whether the given error chain contains an error of type [GitHubSignInRequiredError]
+func IsGitHubSignInRequiredError(err error) bool {
+	return errors.Is(err, &GitHubSignInRequiredError{})
+}
+
+// GetMessage returns the value for the field message
+func (e *GitHubSignInRequiredError) GetMessage() string {
+	return e.Message
+}
+
+// SetMessage sets the value for the field message
+func (e *GitHubSignInRequiredError) SetMessage(message string) {
+	e.Message = message
+}
+
+// StructPath returns StructPath
+func (e *GitHubSignInRequiredError) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathGitHubSignInRequiredError.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *GitHubSignInRequiredError) InitializeDefaults() {
+}
+
+// gitHubSignInRequiredErrorAlias is defined to help pre and post JSON marshaling without recursive loops
+type gitHubSignInRequiredErrorAlias GitHubSignInRequiredError
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *GitHubSignInRequiredError) UnmarshalJSON(data []byte) error {
+	var alias gitHubSignInRequiredErrorAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*GitHubSignInRequiredError)(&alias)).InitializeDefaults()
+	*e = GitHubSignInRequiredError(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e GitHubSignInRequiredError) MarshalJSON() ([]byte, error) {
+	alias := gitHubSignInRequiredErrorAlias(e)
 	return json.Marshal(alias)
 }
 
@@ -7736,7 +8253,7 @@ func NewUserGitHubKeyPreview() *UserGitHubKeyPreview {
 type UserGitHubKeyPreview struct {
 	// the key's fingerprint when the line parsed, and ABSENT when it is not a key this service stores
 	Fingerprint *string `json:"fingerprint,omitempty" yaml:"fingerprint,omitempty"`
-	// why it cannot be imported, in this service's own words. ABSENT when it can, which includes the Omitted state: leaving a key out is a choice and needs no refusal
+	// why it cannot be imported, in this service's own words. ABSENT when it can, which includes the Omitted state: leaving a key out is a choice and needs no reason
 	Message *string `json:"message,omitempty" yaml:"message,omitempty"`
 	// the line exactly as GitHub published it
 	PublicKey string `json:"publicKey,omitempty" yaml:"publicKey,omitempty"`
@@ -9367,6 +9884,121 @@ func (e UserIdentityPolicyDetachOutput) MarshalJSON() ([]byte, error) {
 	return json.Marshal(alias)
 }
 
+// NewUserSSHKeyChallengeInput creates a new UserSSHKeyChallengeInput
+func NewUserSSHKeyChallengeInput() *UserSSHKeyChallengeInput {
+	s := &UserSSHKeyChallengeInput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// UserSSHKeyChallengeInput struct
+type UserSSHKeyChallengeInput struct {
+	// the public key the challenge is for, in OpenSSH authorized_keys form
+	PublicKey string `json:"publicKey,omitempty" yaml:"publicKey,omitempty"`
+	// absent means the calling principal, as on Create
+	Username *string `json:"username,omitempty" yaml:"username,omitempty"`
+}
+
+// GetPublicKey returns the value for the field publicKey
+func (e *UserSSHKeyChallengeInput) GetPublicKey() string {
+	return e.PublicKey
+}
+
+// SetPublicKey sets the value for the field publicKey
+func (e *UserSSHKeyChallengeInput) SetPublicKey(publicKey string) {
+	e.PublicKey = publicKey
+}
+
+// GetUsername returns the value for the field username
+func (e *UserSSHKeyChallengeInput) GetUsername() *string {
+	return e.Username
+}
+
+// SetUsername sets the value for the field username
+func (e *UserSSHKeyChallengeInput) SetUsername(username *string) {
+	e.Username = username
+}
+
+// StructPath returns StructPath
+func (e *UserSSHKeyChallengeInput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathUserSSHKeyChallengeInput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *UserSSHKeyChallengeInput) InitializeDefaults() {
+}
+
+// userSSHKeyChallengeInputAlias is defined to help pre and post JSON marshaling without recursive loops
+type userSSHKeyChallengeInputAlias UserSSHKeyChallengeInput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *UserSSHKeyChallengeInput) UnmarshalJSON(data []byte) error {
+	var alias userSSHKeyChallengeInputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*UserSSHKeyChallengeInput)(&alias)).InitializeDefaults()
+	*e = UserSSHKeyChallengeInput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e UserSSHKeyChallengeInput) MarshalJSON() ([]byte, error) {
+	alias := userSSHKeyChallengeInputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewUserSSHKeyChallengeOutput creates a new UserSSHKeyChallengeOutput
+func NewUserSSHKeyChallengeOutput() *UserSSHKeyChallengeOutput {
+	s := &UserSSHKeyChallengeOutput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// UserSSHKeyChallengeOutput struct
+type UserSSHKeyChallengeOutput struct {
+	Challenge *SSHKeyChallenge `json:"challenge,omitempty" yaml:"challenge,omitempty"`
+}
+
+// GetChallenge returns the value for the field challenge
+func (e *UserSSHKeyChallengeOutput) GetChallenge() *SSHKeyChallenge {
+	return e.Challenge
+}
+
+// SetChallenge sets the value for the field challenge
+func (e *UserSSHKeyChallengeOutput) SetChallenge(challenge *SSHKeyChallenge) {
+	e.Challenge = challenge
+}
+
+// StructPath returns StructPath
+func (e *UserSSHKeyChallengeOutput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathUserSSHKeyChallengeOutput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *UserSSHKeyChallengeOutput) InitializeDefaults() {
+}
+
+// userSSHKeyChallengeOutputAlias is defined to help pre and post JSON marshaling without recursive loops
+type userSSHKeyChallengeOutputAlias UserSSHKeyChallengeOutput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *UserSSHKeyChallengeOutput) UnmarshalJSON(data []byte) error {
+	var alias userSSHKeyChallengeOutputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*UserSSHKeyChallengeOutput)(&alias)).InitializeDefaults()
+	*e = UserSSHKeyChallengeOutput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e UserSSHKeyChallengeOutput) MarshalJSON() ([]byte, error) {
+	alias := userSSHKeyChallengeOutputAlias(e)
+	return json.Marshal(alias)
+}
+
 // NewUserSSHKeyCreateInput creates a new UserSSHKeyCreateInput
 func NewUserSSHKeyCreateInput() *UserSSHKeyCreateInput {
 	s := &UserSSHKeyCreateInput{}
@@ -9376,11 +10008,17 @@ func NewUserSSHKeyCreateInput() *UserSSHKeyCreateInput {
 
 // UserSSHKeyCreateInput struct
 type UserSSHKeyCreateInput struct {
+	// the challenge Challenge answered for this key, exactly as given
+	Challenge string `json:"challenge,omitempty" yaml:"challenge,omitempty"`
 	// the private key file name on the caller's computer, e.g.
 	// "~/.ssh/id_ed25519_deployport_azu12". Absent stores none
 	LocalPrivateKeyFile *string `json:"localPrivateKeyFile,omitempty" yaml:"localPrivateKeyFile,omitempty"`
 	// the public key, in OpenSSH authorized_keys form
 	PublicKey string `json:"publicKey,omitempty" yaml:"publicKey,omitempty"`
+	// the challenge signed with the private key, as ssh-keygen -Y sign writes it
+	Signature string `json:"signature,omitempty" yaml:"signature,omitempty"`
+	// true moves a key that another user stores, in this account or another, to this one. The signature is the proof. Absent or false refuses such a key with SSHKeyAlreadyExistsError
+	TakeOver *bool `json:"takeOver,omitempty" yaml:"takeOver,omitempty"`
 	// what to call this key, at most 160 characters. Absent derives it from the
 	// public key's own comment
 	Title *string `json:"title,omitempty" yaml:"title,omitempty"`
@@ -9389,6 +10027,16 @@ type UserSSHKeyCreateInput struct {
 	// iam:ServicePrincipal(<name>), with the ServicePrincipal SSH key actions. Naming somebody else is how an
 	// administrator seeds a key at onboarding, or for a person whose SSO is broken
 	Username *string `json:"username,omitempty" yaml:"username,omitempty"`
+}
+
+// GetChallenge returns the value for the field challenge
+func (e *UserSSHKeyCreateInput) GetChallenge() string {
+	return e.Challenge
+}
+
+// SetChallenge sets the value for the field challenge
+func (e *UserSSHKeyCreateInput) SetChallenge(challenge string) {
+	e.Challenge = challenge
 }
 
 // GetLocalPrivateKeyFile returns the value for the field localPrivateKeyFile
@@ -9409,6 +10057,26 @@ func (e *UserSSHKeyCreateInput) GetPublicKey() string {
 // SetPublicKey sets the value for the field publicKey
 func (e *UserSSHKeyCreateInput) SetPublicKey(publicKey string) {
 	e.PublicKey = publicKey
+}
+
+// GetSignature returns the value for the field signature
+func (e *UserSSHKeyCreateInput) GetSignature() string {
+	return e.Signature
+}
+
+// SetSignature sets the value for the field signature
+func (e *UserSSHKeyCreateInput) SetSignature(signature string) {
+	e.Signature = signature
+}
+
+// GetTakeOver returns the value for the field takeOver
+func (e *UserSSHKeyCreateInput) GetTakeOver() *bool {
+	return e.TakeOver
+}
+
+// SetTakeOver sets the value for the field takeOver
+func (e *UserSSHKeyCreateInput) SetTakeOver(takeOver *bool) {
+	e.TakeOver = takeOver
 }
 
 // GetTitle returns the value for the field title
@@ -9977,22 +10645,10 @@ func NewUserGitHubKeySourceSyncInput() *UserGitHubKeySourceSyncInput {
 
 // UserGitHubKeySourceSyncInput struct
 type UserGitHubKeySourceSyncInput struct {
-	// the GitHub user name, e.g. "johan"
-	Login string `json:"login,omitempty" yaml:"login,omitempty"`
 	// which of the published keys to add. ABSENT means every available key, which is every key this platform does not have and the person has not omitted before
 	Selection *UserGitHubKeySelection `json:"selection,omitempty" yaml:"selection,omitempty"`
 	// whose keys these are. ABSENT MEANS THE CALLING USER, as on every operation of this resource's sibling
 	Username *string `json:"username,omitempty" yaml:"username,omitempty"`
-}
-
-// GetLogin returns the value for the field login
-func (e *UserGitHubKeySourceSyncInput) GetLogin() string {
-	return e.Login
-}
-
-// SetLogin sets the value for the field login
-func (e *UserGitHubKeySourceSyncInput) SetLogin(login string) {
-	e.Login = login
 }
 
 // GetSelection returns the value for the field selection
@@ -10055,7 +10711,7 @@ func NewUserGitHubKeySourceSyncOutput() *UserGitHubKeySourceSyncOutput {
 type UserGitHubKeySourceSyncOutput struct {
 	// the keys this read added
 	Imported []*UserSSHKey `json:"imported,omitempty" yaml:"imported,omitempty"`
-	// the published keys this read could not add, each with this service's reason. A key the person left out of a selection is NOT here: leaving it out is a choice, not a refusal, and it is already visible as omitted on the next Preview
+	// the published keys this read could not add, each with this service's reason. A key the person left out of a selection is NOT here: leaving it out is a choice, not an error, and it is already visible as omitted on the next Preview
 	Skipped []*UserSSHKeyImportSkip `json:"skipped,omitempty" yaml:"skipped,omitempty"`
 	// the source, with syncedAt set to this read
 	Source *UserGitHubKeySource `json:"source,omitempty" yaml:"source,omitempty"`
@@ -10129,20 +10785,8 @@ func NewUserGitHubKeySourcePreviewInput() *UserGitHubKeySourcePreviewInput {
 
 // UserGitHubKeySourcePreviewInput struct
 type UserGitHubKeySourcePreviewInput struct {
-	// the GitHub user name, e.g. "johan"
-	Login string `json:"login,omitempty" yaml:"login,omitempty"`
 	// absent means the calling user, as on Import
 	Username *string `json:"username,omitempty" yaml:"username,omitempty"`
-}
-
-// GetLogin returns the value for the field login
-func (e *UserGitHubKeySourcePreviewInput) GetLogin() string {
-	return e.Login
-}
-
-// SetLogin sets the value for the field login
-func (e *UserGitHubKeySourcePreviewInput) SetLogin(login string) {
-	e.Login = login
 }
 
 // GetUsername returns the value for the field username
@@ -10565,6 +11209,7 @@ func NewServicePrincipalCreateInput() *ServicePrincipalCreateInput {
 
 // ServicePrincipalCreateInput struct
 type ServicePrincipalCreateInput struct {
+	// at most 256 characters
 	Description string `json:"description,omitempty" yaml:"description,omitempty"`
 	// optional hard cap on the lifetime of any credential assumed for it, in seconds. Absent leaves the cap to the path that mints the credential
 	MaxSessionLifetimeSeconds *int32 `json:"maxSessionLifetimeSeconds,omitempty" yaml:"maxSessionLifetimeSeconds,omitempty"`
@@ -11750,6 +12395,121 @@ func (e ServicePrincipalIdentityPolicyDetachOutput) MarshalJSON() ([]byte, error
 	return json.Marshal(alias)
 }
 
+// NewServicePrincipalSSHKeyChallengeInput creates a new ServicePrincipalSSHKeyChallengeInput
+func NewServicePrincipalSSHKeyChallengeInput() *ServicePrincipalSSHKeyChallengeInput {
+	s := &ServicePrincipalSSHKeyChallengeInput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalSSHKeyChallengeInput struct
+type ServicePrincipalSSHKeyChallengeInput struct {
+	// the service principal the key is for
+	Name string `json:"name,omitempty" yaml:"name,omitempty"`
+	// the public key the challenge is for, in OpenSSH authorized_keys form
+	PublicKey string `json:"publicKey,omitempty" yaml:"publicKey,omitempty"`
+}
+
+// GetName returns the value for the field name
+func (e *ServicePrincipalSSHKeyChallengeInput) GetName() string {
+	return e.Name
+}
+
+// SetName sets the value for the field name
+func (e *ServicePrincipalSSHKeyChallengeInput) SetName(name string) {
+	e.Name = name
+}
+
+// GetPublicKey returns the value for the field publicKey
+func (e *ServicePrincipalSSHKeyChallengeInput) GetPublicKey() string {
+	return e.PublicKey
+}
+
+// SetPublicKey sets the value for the field publicKey
+func (e *ServicePrincipalSSHKeyChallengeInput) SetPublicKey(publicKey string) {
+	e.PublicKey = publicKey
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalSSHKeyChallengeInput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalSSHKeyChallengeInput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalSSHKeyChallengeInput) InitializeDefaults() {
+}
+
+// servicePrincipalSSHKeyChallengeInputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalSSHKeyChallengeInputAlias ServicePrincipalSSHKeyChallengeInput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalSSHKeyChallengeInput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalSSHKeyChallengeInputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalSSHKeyChallengeInput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalSSHKeyChallengeInput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalSSHKeyChallengeInput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalSSHKeyChallengeInputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewServicePrincipalSSHKeyChallengeOutput creates a new ServicePrincipalSSHKeyChallengeOutput
+func NewServicePrincipalSSHKeyChallengeOutput() *ServicePrincipalSSHKeyChallengeOutput {
+	s := &ServicePrincipalSSHKeyChallengeOutput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// ServicePrincipalSSHKeyChallengeOutput struct
+type ServicePrincipalSSHKeyChallengeOutput struct {
+	Challenge *SSHKeyChallenge `json:"challenge,omitempty" yaml:"challenge,omitempty"`
+}
+
+// GetChallenge returns the value for the field challenge
+func (e *ServicePrincipalSSHKeyChallengeOutput) GetChallenge() *SSHKeyChallenge {
+	return e.Challenge
+}
+
+// SetChallenge sets the value for the field challenge
+func (e *ServicePrincipalSSHKeyChallengeOutput) SetChallenge(challenge *SSHKeyChallenge) {
+	e.Challenge = challenge
+}
+
+// StructPath returns StructPath
+func (e *ServicePrincipalSSHKeyChallengeOutput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathServicePrincipalSSHKeyChallengeOutput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *ServicePrincipalSSHKeyChallengeOutput) InitializeDefaults() {
+}
+
+// servicePrincipalSSHKeyChallengeOutputAlias is defined to help pre and post JSON marshaling without recursive loops
+type servicePrincipalSSHKeyChallengeOutputAlias ServicePrincipalSSHKeyChallengeOutput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *ServicePrincipalSSHKeyChallengeOutput) UnmarshalJSON(data []byte) error {
+	var alias servicePrincipalSSHKeyChallengeOutputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*ServicePrincipalSSHKeyChallengeOutput)(&alias)).InitializeDefaults()
+	*e = ServicePrincipalSSHKeyChallengeOutput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e ServicePrincipalSSHKeyChallengeOutput) MarshalJSON() ([]byte, error) {
+	alias := servicePrincipalSSHKeyChallengeOutputAlias(e)
+	return json.Marshal(alias)
+}
+
 // NewServicePrincipalSSHKeyCreateInput creates a new ServicePrincipalSSHKeyCreateInput
 func NewServicePrincipalSSHKeyCreateInput() *ServicePrincipalSSHKeyCreateInput {
 	s := &ServicePrincipalSSHKeyCreateInput{}
@@ -11759,11 +12519,27 @@ func NewServicePrincipalSSHKeyCreateInput() *ServicePrincipalSSHKeyCreateInput {
 
 // ServicePrincipalSSHKeyCreateInput struct
 type ServicePrincipalSSHKeyCreateInput struct {
-	Name string `json:"name,omitempty" yaml:"name,omitempty"`
+	// the challenge Challenge answered for this key, exactly as given
+	Challenge string `json:"challenge,omitempty" yaml:"challenge,omitempty"`
+	Name      string `json:"name,omitempty" yaml:"name,omitempty"`
 	// the public key, in OpenSSH authorized_keys form
 	PublicKey string `json:"publicKey,omitempty" yaml:"publicKey,omitempty"`
+	// the challenge signed with the private key, as ssh-keygen -Y sign writes it
+	Signature string `json:"signature,omitempty" yaml:"signature,omitempty"`
+	// true moves a key that another user stores, in this account or another, to this one. The signature is the proof. Absent or false refuses such a key with SSHKeyAlreadyExistsError
+	TakeOver *bool `json:"takeOver,omitempty" yaml:"takeOver,omitempty"`
 	// what to call this key, at most 160 characters. Absent derives it from the public key's own comment
 	Title *string `json:"title,omitempty" yaml:"title,omitempty"`
+}
+
+// GetChallenge returns the value for the field challenge
+func (e *ServicePrincipalSSHKeyCreateInput) GetChallenge() string {
+	return e.Challenge
+}
+
+// SetChallenge sets the value for the field challenge
+func (e *ServicePrincipalSSHKeyCreateInput) SetChallenge(challenge string) {
+	e.Challenge = challenge
 }
 
 // GetName returns the value for the field name
@@ -11784,6 +12560,26 @@ func (e *ServicePrincipalSSHKeyCreateInput) GetPublicKey() string {
 // SetPublicKey sets the value for the field publicKey
 func (e *ServicePrincipalSSHKeyCreateInput) SetPublicKey(publicKey string) {
 	e.PublicKey = publicKey
+}
+
+// GetSignature returns the value for the field signature
+func (e *ServicePrincipalSSHKeyCreateInput) GetSignature() string {
+	return e.Signature
+}
+
+// SetSignature sets the value for the field signature
+func (e *ServicePrincipalSSHKeyCreateInput) SetSignature(signature string) {
+	e.Signature = signature
+}
+
+// GetTakeOver returns the value for the field takeOver
+func (e *ServicePrincipalSSHKeyCreateInput) GetTakeOver() *bool {
+	return e.TakeOver
+}
+
+// SetTakeOver sets the value for the field takeOver
+func (e *ServicePrincipalSSHKeyCreateInput) SetTakeOver(takeOver *bool) {
+	e.TakeOver = takeOver
 }
 
 // GetTitle returns the value for the field title
@@ -12434,6 +13230,7 @@ func NewRoleCreateInput() *RoleCreateInput {
 
 // RoleCreateInput struct
 type RoleCreateInput struct {
+	// at most 256 characters
 	Description string `json:"description,omitempty" yaml:"description,omitempty"`
 	// optional hard cap on the lifetime of any credential assumed for this
 	// role, in seconds. Bounds total life regardless of activity/keep-alive.
@@ -13979,6 +14776,7 @@ func NewGroupCreateInput() *GroupCreateInput {
 
 // GroupCreateInput struct
 type GroupCreateInput struct {
+	// at most 256 characters
 	Description string `json:"description,omitempty" yaml:"description,omitempty"`
 	Name        string `json:"name,omitempty" yaml:"name,omitempty"`
 }
@@ -19233,6 +20031,15 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	if err != nil {
 		return nil, err
 	}
+	localSpecularMeta.structPathAccountPlanUsage, err = pk.NewType(
+		"AccountPlanUsage",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewAccountPlanUsage()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
 	localSpecularMeta.structPathAccountCreateInput, err = pk.NewType(
 		"AccountCreateInput",
 		clientruntime.TypeBuilder(func() clientruntime.Struct {
@@ -19291,6 +20098,24 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 		"AccountGetOutput",
 		clientruntime.TypeBuilder(func() clientruntime.Struct {
 			return NewAccountGetOutput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathAccountGetPlanUsageInput, err = pk.NewType(
+		"AccountGetPlanUsageInput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewAccountGetPlanUsageInput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathAccountGetPlanUsageOutput, err = pk.NewType(
+		"AccountGetPlanUsageOutput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewAccountGetPlanUsageOutput()
 		}),
 	)
 	if err != nil {
@@ -19746,6 +20571,42 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	if err != nil {
 		return nil, err
 	}
+	localSpecularMeta.structPathInvalidDescriptionError, err = pk.NewType(
+		"InvalidDescriptionError",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewInvalidDescriptionError()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathSSHKeyChallenge, err = pk.NewType(
+		"SSHKeyChallenge",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewSSHKeyChallenge()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathSSHKeyProofError, err = pk.NewType(
+		"SSHKeyProofError",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewSSHKeyProofError()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathGitHubSignInRequiredError, err = pk.NewType(
+		"GitHubSignInRequiredError",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewGitHubSignInRequiredError()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
 	localSpecularMeta.structPathInvalidSSHKeyTitleError, err = pk.NewType(
 		"InvalidSSHKeyTitleError",
 		clientruntime.TypeBuilder(func() clientruntime.Struct {
@@ -20038,6 +20899,24 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 		"UserIdentityPolicyDetachOutput",
 		clientruntime.TypeBuilder(func() clientruntime.Struct {
 			return NewUserIdentityPolicyDetachOutput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathUserSSHKeyChallengeInput, err = pk.NewType(
+		"UserSSHKeyChallengeInput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewUserSSHKeyChallengeInput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathUserSSHKeyChallengeOutput, err = pk.NewType(
+		"UserSSHKeyChallengeOutput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewUserSSHKeyChallengeOutput()
 		}),
 	)
 	if err != nil {
@@ -20416,6 +21295,24 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 		"ServicePrincipalIdentityPolicyDetachOutput",
 		clientruntime.TypeBuilder(func() clientruntime.Struct {
 			return NewServicePrincipalIdentityPolicyDetachOutput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalSSHKeyChallengeInput, err = pk.NewType(
+		"ServicePrincipalSSHKeyChallengeInput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalSSHKeyChallengeInput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathServicePrincipalSSHKeyChallengeOutput, err = pk.NewType(
+		"ServicePrincipalSSHKeyChallengeOutput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewServicePrincipalSSHKeyChallengeOutput()
 		}),
 	)
 	if err != nil {
@@ -21554,6 +22451,8 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().AccountCreateInvalidNameErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().QuotaExceededErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -21566,6 +22465,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetOutput(SpecularMeta().AccountSuggestNameInputStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -21578,6 +22478,20 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetOutput(SpecularMeta().AccountGetInputStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
+
+	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
+
+	op, err = resAccount.NewOperation("GetPlanUsage")
+	if err != nil {
+		return nil, err
+	}
+
+	op.SetInput(SpecularMeta().AccountGetPlanUsageInputStruct())
+	op.SetOutput(SpecularMeta().AccountGetPlanUsageInputStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -21591,6 +22505,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidAppearanceErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -21606,6 +22521,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(SpecularMeta().AccountNameMismatchErrorStruct())
 	op.RegisterProblemType(SpecularMeta().AccountNotDestroyableErrorStruct())
 	op.RegisterProblemType(SpecularMeta().AccountDestructionNotApprovedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -21619,6 +22535,8 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().AccountEntryRefusedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().QuotaExceededErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -21632,6 +22550,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().AccountEntryRefusedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -21643,6 +22562,8 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetInput(SpecularMeta().AccountCompleteAssumeIdentityInputStruct())
 	op.SetOutput(SpecularMeta().AccountCompleteAssumeIdentityInputStruct())
 	op.RegisterProblemType(SpecularMeta().AccountCompleteAssumeIdentityInvalidAssumeIdentityCodeErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().QuotaExceededErrorStruct())
 
 	// subresource AccountSSO
 	resAccountSSO, err := resAccount.NewSubResource("SSO")
@@ -21660,6 +22581,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetOutput(SpecularMeta().AccountSSOBeginAuthenticationInputStruct())
 	op.RegisterProblemType(SpecularMeta().SSOProviderUnavailableErrorStruct())
 	op.RegisterProblemType(SpecularMeta().AccountSSOBeginAuthenticationParameterErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op, err = resAccountSSO.NewOperation("CompleteAuthentication")
 	if err != nil {
@@ -21669,6 +22591,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetInput(SpecularMeta().AccountSSOCompleteAuthenticationInputStruct())
 	op.SetOutput(SpecularMeta().AccountSSOCompleteAuthenticationInputStruct())
 	op.RegisterProblemType(SpecularMeta().AccountSSOCompleteAuthenticationInvalidFlowErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op, err = resAccountSSO.NewOperation("GetProviders")
 	if err != nil {
@@ -21677,6 +22600,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 
 	op.SetInput(SpecularMeta().AccountSSOGetProvidersInputStruct())
 	op.SetOutput(SpecularMeta().AccountSSOGetProvidersInputStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	// subresource AccountOIDCProvider
 	resAccountOIDCProvider, err := resAccount.NewSubResource("OIDCProvider")
@@ -21696,6 +22620,9 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidOIDCProviderErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidOIDCIssuerErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().PlanUpgradeRequiredErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().QuotaExceededErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -21710,6 +22637,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().OIDCProviderNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidOIDCProviderErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -21722,6 +22650,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetOutput(SpecularMeta().AccountOIDCProviderListInputStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -21736,6 +22665,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().OIDCProviderNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().OIDCProviderInUseErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 	// subresource AccountOIDCProviderTrustPolicy
@@ -21755,6 +22685,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().OIDCProviderNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -21771,6 +22702,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 
 	op.SetInput(SpecularMeta().RegionListInputStruct())
 	op.SetOutput(SpecularMeta().RegionListInputStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	resUser, err := pk.NewResource("User")
 	if err != nil {
@@ -21787,6 +22719,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetOutput(SpecularMeta().UserGetInputStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(SpecularMeta().UserGetUserNotAvailableErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -21801,6 +22734,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().IdentityInUseErrorStruct())
 	op.RegisterProblemType(SpecularMeta().UserNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -21815,6 +22749,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().UserNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().CannotDisableSelfErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -21827,6 +22762,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetOutput(SpecularMeta().UserListInputStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -21838,6 +22774,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetInput(SpecularMeta().UserMemberAccountsInputStruct())
 	op.SetOutput(SpecularMeta().UserMemberAccountsInputStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 	// subresource UserAccessKey
@@ -21857,6 +22794,8 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().UserNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().QuotaExceededErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -21870,6 +22809,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().UserNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -21883,6 +22823,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().UserNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -21904,6 +22845,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().PolicyNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().UserNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -21917,6 +22859,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().UserNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -21931,6 +22874,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().PolicyNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().UserNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -21940,6 +22884,20 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 		return nil, err
 	}
 	_ = resUserSSHKey
+
+	op, err = resUserSSHKey.NewOperation("Challenge")
+	if err != nil {
+		return nil, err
+	}
+
+	op.SetInput(SpecularMeta().UserSSHKeyChallengeInputStruct())
+	op.SetOutput(SpecularMeta().UserSSHKeyChallengeInputStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(SpecularMeta().InvalidSSHPublicKeyErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
+
+	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
 	op, err = resUserSSHKey.NewOperation("Create")
 	if err != nil {
@@ -21955,6 +22913,9 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(SpecularMeta().InvalidSSHKeyTitleErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidSSHKeyFileErrorStruct())
 	op.RegisterProblemType(SpecularMeta().SSHKeyAlreadyExistsErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
+	op.RegisterProblemType(SpecularMeta().SSHKeyProofErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().QuotaExceededErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -21968,6 +22929,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().UserNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -21981,6 +22943,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().UserNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -21995,6 +22958,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidSSHKeyTitleErrorStruct())
 	op.RegisterProblemType(SpecularMeta().UserNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22009,6 +22973,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidSSHKeyFileErrorStruct())
 	op.RegisterProblemType(SpecularMeta().UserNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22029,10 +22994,12 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().UserNotFoundErrorStruct())
-	op.RegisterProblemType(SpecularMeta().InvalidGitHubUserErrorStruct())
+	op.RegisterProblemType(SpecularMeta().GitHubSignInRequiredErrorStruct())
 	op.RegisterProblemType(SpecularMeta().GitHubUserNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().GitHubKeyLimitErrorStruct())
 	op.RegisterProblemType(SpecularMeta().GitHubUnavailableErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().QuotaExceededErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22046,10 +23013,11 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().UserNotFoundErrorStruct())
-	op.RegisterProblemType(SpecularMeta().InvalidGitHubUserErrorStruct())
+	op.RegisterProblemType(SpecularMeta().GitHubSignInRequiredErrorStruct())
 	op.RegisterProblemType(SpecularMeta().GitHubUserNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().GitHubKeyLimitErrorStruct())
 	op.RegisterProblemType(SpecularMeta().GitHubUnavailableErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22063,6 +23031,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().UserNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22077,6 +23046,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().UserNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidGitHubUserErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22098,6 +23068,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().UserNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidUsernameErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22118,6 +23089,10 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidServicePrincipalNameErrorStruct())
 	op.RegisterProblemType(SpecularMeta().NameTakenErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
+	op.RegisterProblemType(SpecularMeta().InvalidDescriptionErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().PlanUpgradeRequiredErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().QuotaExceededErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22131,6 +23106,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().ServicePrincipalNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22145,6 +23121,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().IdentityInUseErrorStruct())
 	op.RegisterProblemType(SpecularMeta().ServicePrincipalNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22159,6 +23136,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().ServicePrincipalNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().CannotDisableSelfErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22172,6 +23150,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidUserFilterErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 	// subresource ServicePrincipalAccessKey
@@ -22191,6 +23170,8 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().ServicePrincipalNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().QuotaExceededErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22204,6 +23185,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().ServicePrincipalNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22217,6 +23199,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().ServicePrincipalNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22238,6 +23221,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().PolicyNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().ServicePrincipalNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22251,6 +23235,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().ServicePrincipalNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22265,6 +23250,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().PolicyNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().ServicePrincipalNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22274,6 +23260,20 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 		return nil, err
 	}
 	_ = resServicePrincipalSSHKey
+
+	op, err = resServicePrincipalSSHKey.NewOperation("Challenge")
+	if err != nil {
+		return nil, err
+	}
+
+	op.SetInput(SpecularMeta().ServicePrincipalSSHKeyChallengeInputStruct())
+	op.SetOutput(SpecularMeta().ServicePrincipalSSHKeyChallengeInputStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(SpecularMeta().InvalidSSHPublicKeyErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
+
+	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
 	op, err = resServicePrincipalSSHKey.NewOperation("Create")
 	if err != nil {
@@ -22288,6 +23288,9 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(SpecularMeta().InvalidSSHPublicKeyErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidSSHKeyTitleErrorStruct())
 	op.RegisterProblemType(SpecularMeta().SSHKeyAlreadyExistsErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
+	op.RegisterProblemType(SpecularMeta().SSHKeyProofErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().QuotaExceededErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22301,6 +23304,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().ServicePrincipalNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22314,6 +23318,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().ServicePrincipalNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22328,6 +23333,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidSSHKeyTitleErrorStruct())
 	op.RegisterProblemType(SpecularMeta().ServicePrincipalNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22349,6 +23355,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().ServicePrincipalNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidServicePrincipalNameErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22368,6 +23375,10 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidRoleNameErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
+	op.RegisterProblemType(SpecularMeta().InvalidDescriptionErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().PlanUpgradeRequiredErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().QuotaExceededErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22379,6 +23390,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetInput(SpecularMeta().RoleGetInputStruct())
 	op.SetOutput(SpecularMeta().RoleGetInputStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22392,6 +23404,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().IdentityInUseErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22404,6 +23417,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetOutput(SpecularMeta().RoleListInputStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22419,6 +23433,8 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(SpecularMeta().PolicyStructureErrorStruct())
 	op.RegisterProblemType(SpecularMeta().RoleNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidPrincipalDRNErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().QuotaExceededErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22433,6 +23449,8 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(SpecularMeta().InvalidPrincipalDRNErrorStruct())
 	op.RegisterProblemType(SpecularMeta().PolicyStructureErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().QuotaExceededErrorStruct())
 
 	// subresource RoleAccessKey
 	resRoleAccessKey, err := resRole.NewSubResource("AccessKey")
@@ -22451,6 +23469,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().RoleNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22464,6 +23483,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().RoleNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22485,6 +23505,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().PolicyNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().RoleNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22497,6 +23518,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetOutput(SpecularMeta().RoleIdentityPolicyListInputStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22511,6 +23533,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().PolicyNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().RoleNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22532,6 +23555,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().TrustPolicyNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().RoleNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22545,6 +23569,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().RoleNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22559,6 +23584,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().TrustPolicyNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().RoleNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22578,6 +23604,9 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidGroupNameErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
+	op.RegisterProblemType(SpecularMeta().InvalidDescriptionErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().QuotaExceededErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22592,6 +23621,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().GroupNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidGroupNameErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22606,6 +23636,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().GroupNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidGroupNameErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22619,6 +23650,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidGroupFilterErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 	// subresource GroupMember
@@ -22641,6 +23673,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(SpecularMeta().UserNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidGroupNameErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidUsernameErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22657,6 +23690,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(SpecularMeta().UserNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidGroupNameErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidUsernameErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22671,6 +23705,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().GroupNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidGroupNameErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22693,6 +23728,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(SpecularMeta().GroupNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().PolicyNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidGroupNameErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22708,6 +23744,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(SpecularMeta().GroupNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().PolicyNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidGroupNameErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22722,6 +23759,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().GroupNotFoundErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidGroupNameErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22741,6 +23779,8 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().PolicyStructureErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().QuotaExceededErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22753,6 +23793,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetOutput(SpecularMeta().IdentityPolicyListInputStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22766,6 +23807,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().PolicyNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22778,6 +23820,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetOutput(SpecularMeta().IdentityPolicyDestroyInputStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22791,6 +23834,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().PolicyStructureErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 	// subresource IdentityPolicyAttachment
@@ -22810,6 +23854,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(SpecularMeta().PolicyNotFoundErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22829,6 +23874,8 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidTrustPolicyErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().QuotaExceededErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22842,6 +23889,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().TrustPolicyNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22854,6 +23902,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetOutput(SpecularMeta().TrustPolicyListInputStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22868,6 +23917,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidTrustPolicyErrorStruct())
 	op.RegisterProblemType(SpecularMeta().TrustPolicyNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22881,6 +23931,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().TrustPolicyNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 	// subresource TrustPolicyAttachment
@@ -22900,6 +23951,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().TrustPolicyNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22919,6 +23971,9 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidInvitationErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().QuotaExceededErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().PlanUpgradeRequiredErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22931,6 +23986,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetOutput(SpecularMeta().InvitationListInputStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22944,6 +24000,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvitationNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22956,6 +24013,8 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetOutput(SpecularMeta().InvitationAcceptInputStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidInvitationErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().QuotaExceededErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -22967,6 +24026,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetInput(SpecularMeta().InvitationInspectInputStruct())
 	op.SetOutput(SpecularMeta().InvitationInspectInputStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidInvitationErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op, err = resInvitation.NewOperation("Decline")
 	if err != nil {
@@ -22976,6 +24036,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetInput(SpecularMeta().InvitationDeclineInputStruct())
 	op.SetOutput(SpecularMeta().InvitationDeclineInputStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidInvitationErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	resServiceBearerToken, err := pk.NewResource("ServiceBearerToken")
 	if err != nil {
@@ -22992,6 +24053,8 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetOutput(SpecularMeta().ServiceBearerTokenGetInputStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidServiceBearerTokenDurationErrorStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidServiceNameErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().QuotaExceededErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -23010,6 +24073,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetOutput(SpecularMeta().SessionKeepAliveInputStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -23022,6 +24086,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetOutput(SpecularMeta().SessionRevokeInputStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -23033,6 +24098,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetInput(SpecularMeta().SessionIdentityInputStruct())
 	op.SetOutput(SpecularMeta().SessionIdentityInputStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -23045,6 +24111,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetOutput(SpecularMeta().SessionBeginHandoffInputStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
@@ -23056,6 +24123,8 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetInput(SpecularMeta().SessionCompleteHandoffInputStruct())
 	op.SetOutput(SpecularMeta().SessionCompleteHandoffInputStruct())
 	op.RegisterProblemType(SpecularMeta().InvalidHandoffCodeErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().QuotaExceededErrorStruct())
 
 	resFeedback, err := pk.NewResource("Feedback")
 	if err != nil {
@@ -23092,6 +24161,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 
 	op.SetInput(SpecularMeta().ServiceCatalogListInputStruct())
 	op.SetOutput(SpecularMeta().ServiceCatalogListInputStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op, err = resServiceCatalog.NewOperation("Get")
 	if err != nil {
@@ -23101,6 +24171,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetInput(SpecularMeta().ServiceCatalogGetInputStruct())
 	op.SetOutput(SpecularMeta().ServiceCatalogGetInputStruct())
 	op.RegisterProblemType(SpecularMeta().ServiceCatalogGetServiceCatalogNotFoundErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	pk.AddAnnotation(&godeployportcomapiservicescorelib.ServiceSignatureV1{
 		ServiceName: "iam",
@@ -23117,6 +24188,7 @@ type AccountResourceClient struct {
 	create                 *clientruntime.Operation
 	suggestName            *clientruntime.Operation
 	get                    *clientruntime.Operation
+	getPlanUsage           *clientruntime.Operation
 	setAppearance          *clientruntime.Operation
 	destroy                *clientruntime.Operation
 	assumeIdentity         *clientruntime.Operation
@@ -23145,6 +24217,7 @@ func newAccountResourceClient(
 	r.create = res.FindOperation("Create")
 	r.suggestName = res.FindOperation("SuggestName")
 	r.get = res.FindOperation("Get")
+	r.getPlanUsage = res.FindOperation("GetPlanUsage")
 	r.setAppearance = res.FindOperation("SetAppearance")
 	r.destroy = res.FindOperation("Destroy")
 	r.assumeIdentity = res.FindOperation("AssumeIdentity")
@@ -23155,6 +24228,7 @@ func newAccountResourceClient(
 
 // Create - Creates a new Account with the given name
 // Create account only works for users of the "global" account
+// It is refused with ForbiddenError while an account the caller created is suspended for abuse or a card dispute, and not for an unpaid invoice alone
 // The answer is settingUp once IAM has made the account, and its owner may then sign in to it. It is active once every Deployport service has prepared the account
 // It is creating when IAM has not finished making the account, and IAM finishes it without another call
 // The same caller repeating the call with the same name continues that setup and answers its current state
@@ -23197,6 +24271,20 @@ func (res *AccountResourceClient) Get(ctx context.Context, input *AccountGetInpu
 		return nil, err
 	}
 	output := o.(*AccountGetOutput)
+	return output, nil
+}
+
+// GetPlanUsage - Answers how many seats, custom roles, service principals and OIDC providers the account has, and how many it may have. While a change to a smaller plan is scheduled, tierCap is that plan's, as the checks apply it.
+// Requires permission action iam:Get over resource iam:Account(<own>)
+func (res *AccountResourceClient) GetPlanUsage(ctx context.Context, input *AccountGetPlanUsageInput) (*AccountGetPlanUsageOutput, error) {
+	o, err := res.transport.Execute(ctx, &clientruntime.Request{
+		Operation: res.getPlanUsage,
+		Input:     input,
+	})
+	if err != nil {
+		return nil, err
+	}
+	output := o.(*AccountGetPlanUsageOutput)
 	return output, nil
 }
 
@@ -23767,6 +24855,7 @@ func (res *UserIdentityPolicyResourceClient) Detach(ctx context.Context, input *
 type UserSSHKeyResourceClient struct {
 	transport              clientruntime.Transport
 	res                    *clientruntime.Resource
+	challenge              *clientruntime.Operation
 	create                 *clientruntime.Operation
 	list                   *clientruntime.Operation
 	destroy                *clientruntime.Operation
@@ -23783,12 +24872,27 @@ func newUserSSHKeyResourceClient(
 		transport: transport,
 		res:       res,
 	}
+	r.challenge = res.FindOperation("Challenge")
 	r.create = res.FindOperation("Create")
 	r.list = res.FindOperation("List")
 	r.destroy = res.FindOperation("Destroy")
 	r.setTitle = res.FindOperation("SetTitle")
 	r.setLocalPrivateKeyFile = res.FindOperation("SetLocalPrivateKeyFile")
 	return r, nil
+}
+
+// Challenge - Answers a challenge to sign with the private key of publicKey, which Create then takes as proof
+// Requires permission action iam:Create over resource iam:User(<username>).SSHKey(<fingerprint>), the fingerprint of publicKey
+func (res *UserSSHKeyResourceClient) Challenge(ctx context.Context, input *UserSSHKeyChallengeInput) (*UserSSHKeyChallengeOutput, error) {
+	o, err := res.transport.Execute(ctx, &clientruntime.Request{
+		Operation: res.challenge,
+		Input:     input,
+	})
+	if err != nil {
+		return nil, err
+	}
+	output := o.(*UserSSHKeyChallengeOutput)
+	return output, nil
 }
 
 // Create - Adds a public key to the given user
@@ -23889,7 +24993,8 @@ func newUserGitHubKeySourceResourceClient(
 	return r, nil
 }
 
-// Sync - Reads every key the GitHub user publishes and adds the ones this platform does not have yet. The first call is the import and every later call for the same login is the re-sync.
+// Sync - Reads every key the person's own GitHub account publishes and adds the ones this platform does not have yet. The GitHub account is the one the person last signed in with, never one the caller names. The first call is the import and every later call is the re-sync.
+// Adds keys until the user or the account reaches its SSH key limit, and answers the rest in skipped. It is refused with corelib:QuotaExceededError only when no key fits.
 // A KEY LEFT OUT OF THE SELECTION IS REMEMBERED AS OMITTED, so the next sync leaves it out too and the person does not have to say it again.
 // Requires permission action iam:Create over resource iam:User(<username>).GitHubKeySource(<login>), and iam:Create over resource iam:User(<username>).SSHKey(<fingerprint>) for each key it adds: it is refused when the caller may add no SSH key, and a key the caller may not add is answered in skipped
 func (res *UserGitHubKeySourceResourceClient) Sync(ctx context.Context, input *UserGitHubKeySourceSyncInput) (*UserGitHubKeySourceSyncOutput, error) {
@@ -24235,6 +25340,7 @@ func (res *ServicePrincipalIdentityPolicyResourceClient) Detach(ctx context.Cont
 type ServicePrincipalSSHKeyResourceClient struct {
 	transport clientruntime.Transport
 	res       *clientruntime.Resource
+	challenge *clientruntime.Operation
 	create    *clientruntime.Operation
 	list      *clientruntime.Operation
 	destroy   *clientruntime.Operation
@@ -24250,11 +25356,26 @@ func newServicePrincipalSSHKeyResourceClient(
 		transport: transport,
 		res:       res,
 	}
+	r.challenge = res.FindOperation("Challenge")
 	r.create = res.FindOperation("Create")
 	r.list = res.FindOperation("List")
 	r.destroy = res.FindOperation("Destroy")
 	r.setTitle = res.FindOperation("SetTitle")
 	return r, nil
+}
+
+// Challenge - Answers a challenge to sign with the private key of publicKey, which Create then takes as proof
+// Requires permission action iam:Create over resource iam:ServicePrincipal(<name>).SSHKey(<fingerprint>), the fingerprint of publicKey
+func (res *ServicePrincipalSSHKeyResourceClient) Challenge(ctx context.Context, input *ServicePrincipalSSHKeyChallengeInput) (*ServicePrincipalSSHKeyChallengeOutput, error) {
+	o, err := res.transport.Execute(ctx, &clientruntime.Request{
+		Operation: res.challenge,
+		Input:     input,
+	})
+	if err != nil {
+		return nil, err
+	}
+	output := o.(*ServicePrincipalSSHKeyChallengeOutput)
+	return output, nil
 }
 
 // Create - Adds a public key to the service principal
@@ -25732,6 +26853,7 @@ type SpecularMetaInfo struct {
 	structPathAccountNotDestroyableError                                  *clientruntime.StructDefinition
 	structPathAccountDestructionNotApprovedError                          *clientruntime.StructDefinition
 	structPathAccountEntryRefusedError                                    *clientruntime.StructDefinition
+	structPathAccountPlanUsage                                            *clientruntime.StructDefinition
 	structPathAccountCreateInput                                          *clientruntime.StructDefinition
 	structPathAccountCreateOutput                                         *clientruntime.StructDefinition
 	structPathAccountCreateInvalidNameError                               *clientruntime.StructDefinition
@@ -25739,6 +26861,8 @@ type SpecularMetaInfo struct {
 	structPathAccountSuggestNameOutput                                    *clientruntime.StructDefinition
 	structPathAccountGetInput                                             *clientruntime.StructDefinition
 	structPathAccountGetOutput                                            *clientruntime.StructDefinition
+	structPathAccountGetPlanUsageInput                                    *clientruntime.StructDefinition
+	structPathAccountGetPlanUsageOutput                                   *clientruntime.StructDefinition
 	structPathAccountSetAppearanceInput                                   *clientruntime.StructDefinition
 	structPathAccountSetAppearanceOutput                                  *clientruntime.StructDefinition
 	structPathAccountDestroyInput                                         *clientruntime.StructDefinition
@@ -25789,6 +26913,10 @@ type SpecularMetaInfo struct {
 	structPathUserSSHKey                                                  *clientruntime.StructDefinition
 	structPathInvalidSSHPublicKeyError                                    *clientruntime.StructDefinition
 	structPathSSHKeyAlreadyExistsError                                    *clientruntime.StructDefinition
+	structPathInvalidDescriptionError                                     *clientruntime.StructDefinition
+	structPathSSHKeyChallenge                                             *clientruntime.StructDefinition
+	structPathSSHKeyProofError                                            *clientruntime.StructDefinition
+	structPathGitHubSignInRequiredError                                   *clientruntime.StructDefinition
 	structPathInvalidSSHKeyTitleError                                     *clientruntime.StructDefinition
 	structPathInvalidSSHKeyFileError                                      *clientruntime.StructDefinition
 	structPathUserGitHubKeySource                                         *clientruntime.StructDefinition
@@ -25822,6 +26950,8 @@ type SpecularMetaInfo struct {
 	structPathUserIdentityPolicyListOutput                                *clientruntime.StructDefinition
 	structPathUserIdentityPolicyDetachInput                               *clientruntime.StructDefinition
 	structPathUserIdentityPolicyDetachOutput                              *clientruntime.StructDefinition
+	structPathUserSSHKeyChallengeInput                                    *clientruntime.StructDefinition
+	structPathUserSSHKeyChallengeOutput                                   *clientruntime.StructDefinition
 	structPathUserSSHKeyCreateInput                                       *clientruntime.StructDefinition
 	structPathUserSSHKeyCreateOutput                                      *clientruntime.StructDefinition
 	structPathUserSSHKeyListInput                                         *clientruntime.StructDefinition
@@ -25864,6 +26994,8 @@ type SpecularMetaInfo struct {
 	structPathServicePrincipalIdentityPolicyListOutput                    *clientruntime.StructDefinition
 	structPathServicePrincipalIdentityPolicyDetachInput                   *clientruntime.StructDefinition
 	structPathServicePrincipalIdentityPolicyDetachOutput                  *clientruntime.StructDefinition
+	structPathServicePrincipalSSHKeyChallengeInput                        *clientruntime.StructDefinition
+	structPathServicePrincipalSSHKeyChallengeOutput                       *clientruntime.StructDefinition
 	structPathServicePrincipalSSHKeyCreateInput                           *clientruntime.StructDefinition
 	structPathServicePrincipalSSHKeyCreateOutput                          *clientruntime.StructDefinition
 	structPathServicePrincipalSSHKeyListInput                             *clientruntime.StructDefinition
@@ -26235,6 +27367,11 @@ func (m *SpecularMetaInfo) AccountEntryRefusedErrorStruct() *clientruntime.Struc
 	return m.structPathAccountEntryRefusedError
 }
 
+// AccountPlanUsageStruct allows easy access to structure
+func (m *SpecularMetaInfo) AccountPlanUsageStruct() *clientruntime.StructDefinition {
+	return m.structPathAccountPlanUsage
+}
+
 // AccountCreateInputStruct allows easy access to structure
 func (m *SpecularMetaInfo) AccountCreateInputStruct() *clientruntime.StructDefinition {
 	return m.structPathAccountCreateInput
@@ -26268,6 +27405,16 @@ func (m *SpecularMetaInfo) AccountGetInputStruct() *clientruntime.StructDefiniti
 // AccountGetOutputStruct allows easy access to structure
 func (m *SpecularMetaInfo) AccountGetOutputStruct() *clientruntime.StructDefinition {
 	return m.structPathAccountGetOutput
+}
+
+// AccountGetPlanUsageInputStruct allows easy access to structure
+func (m *SpecularMetaInfo) AccountGetPlanUsageInputStruct() *clientruntime.StructDefinition {
+	return m.structPathAccountGetPlanUsageInput
+}
+
+// AccountGetPlanUsageOutputStruct allows easy access to structure
+func (m *SpecularMetaInfo) AccountGetPlanUsageOutputStruct() *clientruntime.StructDefinition {
+	return m.structPathAccountGetPlanUsageOutput
 }
 
 // AccountSetAppearanceInputStruct allows easy access to structure
@@ -26520,6 +27667,26 @@ func (m *SpecularMetaInfo) SSHKeyAlreadyExistsErrorStruct() *clientruntime.Struc
 	return m.structPathSSHKeyAlreadyExistsError
 }
 
+// InvalidDescriptionErrorStruct allows easy access to structure
+func (m *SpecularMetaInfo) InvalidDescriptionErrorStruct() *clientruntime.StructDefinition {
+	return m.structPathInvalidDescriptionError
+}
+
+// SSHKeyChallengeStruct allows easy access to structure
+func (m *SpecularMetaInfo) SSHKeyChallengeStruct() *clientruntime.StructDefinition {
+	return m.structPathSSHKeyChallenge
+}
+
+// SSHKeyProofErrorStruct allows easy access to structure
+func (m *SpecularMetaInfo) SSHKeyProofErrorStruct() *clientruntime.StructDefinition {
+	return m.structPathSSHKeyProofError
+}
+
+// GitHubSignInRequiredErrorStruct allows easy access to structure
+func (m *SpecularMetaInfo) GitHubSignInRequiredErrorStruct() *clientruntime.StructDefinition {
+	return m.structPathGitHubSignInRequiredError
+}
+
 // InvalidSSHKeyTitleErrorStruct allows easy access to structure
 func (m *SpecularMetaInfo) InvalidSSHKeyTitleErrorStruct() *clientruntime.StructDefinition {
 	return m.structPathInvalidSSHKeyTitleError
@@ -26683,6 +27850,16 @@ func (m *SpecularMetaInfo) UserIdentityPolicyDetachInputStruct() *clientruntime.
 // UserIdentityPolicyDetachOutputStruct allows easy access to structure
 func (m *SpecularMetaInfo) UserIdentityPolicyDetachOutputStruct() *clientruntime.StructDefinition {
 	return m.structPathUserIdentityPolicyDetachOutput
+}
+
+// UserSSHKeyChallengeInputStruct allows easy access to structure
+func (m *SpecularMetaInfo) UserSSHKeyChallengeInputStruct() *clientruntime.StructDefinition {
+	return m.structPathUserSSHKeyChallengeInput
+}
+
+// UserSSHKeyChallengeOutputStruct allows easy access to structure
+func (m *SpecularMetaInfo) UserSSHKeyChallengeOutputStruct() *clientruntime.StructDefinition {
+	return m.structPathUserSSHKeyChallengeOutput
 }
 
 // UserSSHKeyCreateInputStruct allows easy access to structure
@@ -26893,6 +28070,16 @@ func (m *SpecularMetaInfo) ServicePrincipalIdentityPolicyDetachInputStruct() *cl
 // ServicePrincipalIdentityPolicyDetachOutputStruct allows easy access to structure
 func (m *SpecularMetaInfo) ServicePrincipalIdentityPolicyDetachOutputStruct() *clientruntime.StructDefinition {
 	return m.structPathServicePrincipalIdentityPolicyDetachOutput
+}
+
+// ServicePrincipalSSHKeyChallengeInputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalSSHKeyChallengeInputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalSSHKeyChallengeInput
+}
+
+// ServicePrincipalSSHKeyChallengeOutputStruct allows easy access to structure
+func (m *SpecularMetaInfo) ServicePrincipalSSHKeyChallengeOutputStruct() *clientruntime.StructDefinition {
+	return m.structPathServicePrincipalSSHKeyChallengeOutput
 }
 
 // ServicePrincipalSSHKeyCreateInputStruct allows easy access to structure
