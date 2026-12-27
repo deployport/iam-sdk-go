@@ -3728,71 +3728,71 @@ func (e AccountDestructionNotApprovedError) MarshalJSON() ([]byte, error) {
 	return json.Marshal(alias)
 }
 
-// NewAccountEntryRefusedError creates a new AccountEntryRefusedError
-func NewAccountEntryRefusedError() *AccountEntryRefusedError {
-	s := &AccountEntryRefusedError{}
+// NewAccountEntryDeniedError creates a new AccountEntryDeniedError
+func NewAccountEntryDeniedError() *AccountEntryDeniedError {
+	s := &AccountEntryDeniedError{}
 	s.InitializeDefaults()
 	return s
 }
 
-// AccountEntryRefusedError - Occurs when the signed identity may not enter the named account: it is not a member, or no such account exists.
+// AccountEntryDeniedError - Occurs when the signed identity may not enter the named account: it is not a member, or no such account exists.
 // One problem for both, so a caller learns nothing about which accounts exist.
-type AccountEntryRefusedError struct {
+type AccountEntryDeniedError struct {
 	Message string `json:"message,omitempty" yaml:"message,omitempty"`
 }
 
 // Error implements the error interface
-func (e *AccountEntryRefusedError) Error() string {
+func (e *AccountEntryDeniedError) Error() string {
 	return e.GetMessage()
 }
 
-// Is indicates whether the given error chain contains an error of type [AccountEntryRefusedError]
-func (e *AccountEntryRefusedError) Is(err error) bool {
-	_, ok := err.(*AccountEntryRefusedError)
+// Is indicates whether the given error chain contains an error of type [AccountEntryDeniedError]
+func (e *AccountEntryDeniedError) Is(err error) bool {
+	_, ok := err.(*AccountEntryDeniedError)
 	return ok
 }
 
-// IsAccountEntryRefusedError indicates whether the given error chain contains an error of type [AccountEntryRefusedError]
-func IsAccountEntryRefusedError(err error) bool {
-	return errors.Is(err, &AccountEntryRefusedError{})
+// IsAccountEntryDeniedError indicates whether the given error chain contains an error of type [AccountEntryDeniedError]
+func IsAccountEntryDeniedError(err error) bool {
+	return errors.Is(err, &AccountEntryDeniedError{})
 }
 
 // GetMessage returns the value for the field message
-func (e *AccountEntryRefusedError) GetMessage() string {
+func (e *AccountEntryDeniedError) GetMessage() string {
 	return e.Message
 }
 
 // SetMessage sets the value for the field message
-func (e *AccountEntryRefusedError) SetMessage(message string) {
+func (e *AccountEntryDeniedError) SetMessage(message string) {
 	e.Message = message
 }
 
 // StructPath returns StructPath
-func (e *AccountEntryRefusedError) StructPath() clientruntime.StructPath {
-	return *localSpecularMeta.structPathAccountEntryRefusedError.Path()
+func (e *AccountEntryDeniedError) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathAccountEntryDeniedError.Path()
 }
 
 // InitializeDefaults initializes the default values in the struct
-func (e *AccountEntryRefusedError) InitializeDefaults() {
+func (e *AccountEntryDeniedError) InitializeDefaults() {
 }
 
-// accountEntryRefusedErrorAlias is defined to help pre and post JSON marshaling without recursive loops
-type accountEntryRefusedErrorAlias AccountEntryRefusedError
+// accountEntryDeniedErrorAlias is defined to help pre and post JSON marshaling without recursive loops
+type accountEntryDeniedErrorAlias AccountEntryDeniedError
 
 // UnmarshalJSON implements json.Unmarshaler
-func (e *AccountEntryRefusedError) UnmarshalJSON(data []byte) error {
-	var alias accountEntryRefusedErrorAlias
+func (e *AccountEntryDeniedError) UnmarshalJSON(data []byte) error {
+	var alias accountEntryDeniedErrorAlias
 	if err := json.Unmarshal(data, &alias); err != nil {
 		return err
 	}
-	((*AccountEntryRefusedError)(&alias)).InitializeDefaults()
-	*e = AccountEntryRefusedError(alias)
+	((*AccountEntryDeniedError)(&alias)).InitializeDefaults()
+	*e = AccountEntryDeniedError(alias)
 	return nil
 }
 
 // MarshalJSON implements json.Marshaler
-func (e AccountEntryRefusedError) MarshalJSON() ([]byte, error) {
-	alias := accountEntryRefusedErrorAlias(e)
+func (e AccountEntryDeniedError) MarshalJSON() ([]byte, error) {
+	alias := accountEntryDeniedErrorAlias(e)
 	return json.Marshal(alias)
 }
 
@@ -20022,10 +20022,10 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	if err != nil {
 		return nil, err
 	}
-	localSpecularMeta.structPathAccountEntryRefusedError, err = pk.NewType(
-		"AccountEntryRefusedError",
+	localSpecularMeta.structPathAccountEntryDeniedError, err = pk.NewType(
+		"AccountEntryDeniedError",
 		clientruntime.TypeBuilder(func() clientruntime.Struct {
-			return NewAccountEntryRefusedError()
+			return NewAccountEntryDeniedError()
 		}),
 	)
 	if err != nil {
@@ -22534,7 +22534,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetOutput(SpecularMeta().AccountAssumeIdentityInputStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
-	op.RegisterProblemType(SpecularMeta().AccountEntryRefusedErrorStruct())
+	op.RegisterProblemType(SpecularMeta().AccountEntryDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().QuotaExceededErrorStruct())
 
@@ -22549,7 +22549,7 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.SetOutput(SpecularMeta().AccountBeginAssumeIdentityInputStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ForbiddenErrorStruct())
-	op.RegisterProblemType(SpecularMeta().AccountEntryRefusedErrorStruct())
+	op.RegisterProblemType(SpecularMeta().AccountEntryDeniedErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 
 	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
@@ -26852,7 +26852,7 @@ type SpecularMetaInfo struct {
 	structPathAccountNameMismatchError                                    *clientruntime.StructDefinition
 	structPathAccountNotDestroyableError                                  *clientruntime.StructDefinition
 	structPathAccountDestructionNotApprovedError                          *clientruntime.StructDefinition
-	structPathAccountEntryRefusedError                                    *clientruntime.StructDefinition
+	structPathAccountEntryDeniedError                                     *clientruntime.StructDefinition
 	structPathAccountPlanUsage                                            *clientruntime.StructDefinition
 	structPathAccountCreateInput                                          *clientruntime.StructDefinition
 	structPathAccountCreateOutput                                         *clientruntime.StructDefinition
@@ -27362,9 +27362,9 @@ func (m *SpecularMetaInfo) AccountDestructionNotApprovedErrorStruct() *clientrun
 	return m.structPathAccountDestructionNotApprovedError
 }
 
-// AccountEntryRefusedErrorStruct allows easy access to structure
-func (m *SpecularMetaInfo) AccountEntryRefusedErrorStruct() *clientruntime.StructDefinition {
-	return m.structPathAccountEntryRefusedError
+// AccountEntryDeniedErrorStruct allows easy access to structure
+func (m *SpecularMetaInfo) AccountEntryDeniedErrorStruct() *clientruntime.StructDefinition {
+	return m.structPathAccountEntryDeniedError
 }
 
 // AccountPlanUsageStruct allows easy access to structure
