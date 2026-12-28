@@ -7764,7 +7764,7 @@ func NewSSHKeyChallenge() *SSHKeyChallenge {
 	return s
 }
 
-// SSHKeyChallenge - A text a person signs with the private key of a public key they add, to prove they have it. It expires after 10 minutes and names one key for one user.
+// SSHKeyChallenge - A text the caller signs with the private key of a public key they add, to prove they have it. It expires after 10 minutes and names one key for one user or session.
 type SSHKeyChallenge struct {
 	// the text to sign, exactly as given
 	Challenge string `json:"challenge,omitempty" yaml:"challenge,omitempty"`
@@ -7897,6 +7897,73 @@ func (e *SSHKeyProofError) UnmarshalJSON(data []byte) error {
 // MarshalJSON implements json.Marshaler
 func (e SSHKeyProofError) MarshalJSON() ([]byte, error) {
 	alias := sSHKeyProofErrorAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewSessionSSHKeyIdentityTypeError creates a new SessionSSHKeyIdentityTypeError
+func NewSessionSSHKeyIdentityTypeError() *SessionSSHKeyIdentityTypeError {
+	s := &SessionSSHKeyIdentityTypeError{}
+	s.InitializeDefaults()
+	return s
+}
+
+// SessionSSHKeyIdentityTypeError - Occurs when the calling session belongs to a user or a service principal. Only a role session can have a session SSH key. The message says where to add the key instead.
+type SessionSSHKeyIdentityTypeError struct {
+	Message string `json:"message,omitempty" yaml:"message,omitempty"`
+}
+
+// Error implements the error interface
+func (e *SessionSSHKeyIdentityTypeError) Error() string {
+	return e.GetMessage()
+}
+
+// Is indicates whether the given error chain contains an error of type [SessionSSHKeyIdentityTypeError]
+func (e *SessionSSHKeyIdentityTypeError) Is(err error) bool {
+	_, ok := err.(*SessionSSHKeyIdentityTypeError)
+	return ok
+}
+
+// IsSessionSSHKeyIdentityTypeError indicates whether the given error chain contains an error of type [SessionSSHKeyIdentityTypeError]
+func IsSessionSSHKeyIdentityTypeError(err error) bool {
+	return errors.Is(err, &SessionSSHKeyIdentityTypeError{})
+}
+
+// GetMessage returns the value for the field message
+func (e *SessionSSHKeyIdentityTypeError) GetMessage() string {
+	return e.Message
+}
+
+// SetMessage sets the value for the field message
+func (e *SessionSSHKeyIdentityTypeError) SetMessage(message string) {
+	e.Message = message
+}
+
+// StructPath returns StructPath
+func (e *SessionSSHKeyIdentityTypeError) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathSessionSSHKeyIdentityTypeError.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *SessionSSHKeyIdentityTypeError) InitializeDefaults() {
+}
+
+// sessionSSHKeyIdentityTypeErrorAlias is defined to help pre and post JSON marshaling without recursive loops
+type sessionSSHKeyIdentityTypeErrorAlias SessionSSHKeyIdentityTypeError
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *SessionSSHKeyIdentityTypeError) UnmarshalJSON(data []byte) error {
+	var alias sessionSSHKeyIdentityTypeErrorAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*SessionSSHKeyIdentityTypeError)(&alias)).InitializeDefaults()
+	*e = SessionSSHKeyIdentityTypeError(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e SessionSSHKeyIdentityTypeError) MarshalJSON() ([]byte, error) {
+	alias := sessionSSHKeyIdentityTypeErrorAlias(e)
 	return json.Marshal(alias)
 }
 
@@ -18519,6 +18586,237 @@ func (e SessionCompleteHandoffOutput) MarshalJSON() ([]byte, error) {
 	return json.Marshal(alias)
 }
 
+// NewSessionSSHKeyChallengeInput creates a new SessionSSHKeyChallengeInput
+func NewSessionSSHKeyChallengeInput() *SessionSSHKeyChallengeInput {
+	s := &SessionSSHKeyChallengeInput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// SessionSSHKeyChallengeInput struct
+type SessionSSHKeyChallengeInput struct {
+	// the public key the challenge is for, in OpenSSH authorized_keys form
+	PublicKey string `json:"publicKey,omitempty" yaml:"publicKey,omitempty"`
+}
+
+// GetPublicKey returns the value for the field publicKey
+func (e *SessionSSHKeyChallengeInput) GetPublicKey() string {
+	return e.PublicKey
+}
+
+// SetPublicKey sets the value for the field publicKey
+func (e *SessionSSHKeyChallengeInput) SetPublicKey(publicKey string) {
+	e.PublicKey = publicKey
+}
+
+// StructPath returns StructPath
+func (e *SessionSSHKeyChallengeInput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathSessionSSHKeyChallengeInput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *SessionSSHKeyChallengeInput) InitializeDefaults() {
+}
+
+// sessionSSHKeyChallengeInputAlias is defined to help pre and post JSON marshaling without recursive loops
+type sessionSSHKeyChallengeInputAlias SessionSSHKeyChallengeInput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *SessionSSHKeyChallengeInput) UnmarshalJSON(data []byte) error {
+	var alias sessionSSHKeyChallengeInputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*SessionSSHKeyChallengeInput)(&alias)).InitializeDefaults()
+	*e = SessionSSHKeyChallengeInput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e SessionSSHKeyChallengeInput) MarshalJSON() ([]byte, error) {
+	alias := sessionSSHKeyChallengeInputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewSessionSSHKeyChallengeOutput creates a new SessionSSHKeyChallengeOutput
+func NewSessionSSHKeyChallengeOutput() *SessionSSHKeyChallengeOutput {
+	s := &SessionSSHKeyChallengeOutput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// SessionSSHKeyChallengeOutput struct
+type SessionSSHKeyChallengeOutput struct {
+	Challenge *SSHKeyChallenge `json:"challenge,omitempty" yaml:"challenge,omitempty"`
+}
+
+// GetChallenge returns the value for the field challenge
+func (e *SessionSSHKeyChallengeOutput) GetChallenge() *SSHKeyChallenge {
+	return e.Challenge
+}
+
+// SetChallenge sets the value for the field challenge
+func (e *SessionSSHKeyChallengeOutput) SetChallenge(challenge *SSHKeyChallenge) {
+	e.Challenge = challenge
+}
+
+// StructPath returns StructPath
+func (e *SessionSSHKeyChallengeOutput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathSessionSSHKeyChallengeOutput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *SessionSSHKeyChallengeOutput) InitializeDefaults() {
+}
+
+// sessionSSHKeyChallengeOutputAlias is defined to help pre and post JSON marshaling without recursive loops
+type sessionSSHKeyChallengeOutputAlias SessionSSHKeyChallengeOutput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *SessionSSHKeyChallengeOutput) UnmarshalJSON(data []byte) error {
+	var alias sessionSSHKeyChallengeOutputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*SessionSSHKeyChallengeOutput)(&alias)).InitializeDefaults()
+	*e = SessionSSHKeyChallengeOutput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e SessionSSHKeyChallengeOutput) MarshalJSON() ([]byte, error) {
+	alias := sessionSSHKeyChallengeOutputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewSessionSSHKeySetInput creates a new SessionSSHKeySetInput
+func NewSessionSSHKeySetInput() *SessionSSHKeySetInput {
+	s := &SessionSSHKeySetInput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// SessionSSHKeySetInput struct
+type SessionSSHKeySetInput struct {
+	// the challenge Challenge answered for this key, exactly as given
+	Challenge string `json:"challenge,omitempty" yaml:"challenge,omitempty"`
+	// the public key, in OpenSSH authorized_keys form
+	PublicKey string `json:"publicKey,omitempty" yaml:"publicKey,omitempty"`
+	// the challenge signed with the private key, as ssh-keygen -Y sign writes it
+	Signature string `json:"signature,omitempty" yaml:"signature,omitempty"`
+}
+
+// GetChallenge returns the value for the field challenge
+func (e *SessionSSHKeySetInput) GetChallenge() string {
+	return e.Challenge
+}
+
+// SetChallenge sets the value for the field challenge
+func (e *SessionSSHKeySetInput) SetChallenge(challenge string) {
+	e.Challenge = challenge
+}
+
+// GetPublicKey returns the value for the field publicKey
+func (e *SessionSSHKeySetInput) GetPublicKey() string {
+	return e.PublicKey
+}
+
+// SetPublicKey sets the value for the field publicKey
+func (e *SessionSSHKeySetInput) SetPublicKey(publicKey string) {
+	e.PublicKey = publicKey
+}
+
+// GetSignature returns the value for the field signature
+func (e *SessionSSHKeySetInput) GetSignature() string {
+	return e.Signature
+}
+
+// SetSignature sets the value for the field signature
+func (e *SessionSSHKeySetInput) SetSignature(signature string) {
+	e.Signature = signature
+}
+
+// StructPath returns StructPath
+func (e *SessionSSHKeySetInput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathSessionSSHKeySetInput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *SessionSSHKeySetInput) InitializeDefaults() {
+}
+
+// sessionSSHKeySetInputAlias is defined to help pre and post JSON marshaling without recursive loops
+type sessionSSHKeySetInputAlias SessionSSHKeySetInput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *SessionSSHKeySetInput) UnmarshalJSON(data []byte) error {
+	var alias sessionSSHKeySetInputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*SessionSSHKeySetInput)(&alias)).InitializeDefaults()
+	*e = SessionSSHKeySetInput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e SessionSSHKeySetInput) MarshalJSON() ([]byte, error) {
+	alias := sessionSSHKeySetInputAlias(e)
+	return json.Marshal(alias)
+}
+
+// NewSessionSSHKeySetOutput creates a new SessionSSHKeySetOutput
+func NewSessionSSHKeySetOutput() *SessionSSHKeySetOutput {
+	s := &SessionSSHKeySetOutput{}
+	s.InitializeDefaults()
+	return s
+}
+
+// SessionSSHKeySetOutput struct
+type SessionSSHKeySetOutput struct {
+	// the key's OpenSSH SHA256 fingerprint
+	Fingerprint string `json:"fingerprint,omitempty" yaml:"fingerprint,omitempty"`
+}
+
+// GetFingerprint returns the value for the field fingerprint
+func (e *SessionSSHKeySetOutput) GetFingerprint() string {
+	return e.Fingerprint
+}
+
+// SetFingerprint sets the value for the field fingerprint
+func (e *SessionSSHKeySetOutput) SetFingerprint(fingerprint string) {
+	e.Fingerprint = fingerprint
+}
+
+// StructPath returns StructPath
+func (e *SessionSSHKeySetOutput) StructPath() clientruntime.StructPath {
+	return *localSpecularMeta.structPathSessionSSHKeySetOutput.Path()
+}
+
+// InitializeDefaults initializes the default values in the struct
+func (e *SessionSSHKeySetOutput) InitializeDefaults() {
+}
+
+// sessionSSHKeySetOutputAlias is defined to help pre and post JSON marshaling without recursive loops
+type sessionSSHKeySetOutputAlias SessionSSHKeySetOutput
+
+// UnmarshalJSON implements json.Unmarshaler
+func (e *SessionSSHKeySetOutput) UnmarshalJSON(data []byte) error {
+	var alias sessionSSHKeySetOutputAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	((*SessionSSHKeySetOutput)(&alias)).InitializeDefaults()
+	*e = SessionSSHKeySetOutput(alias)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (e SessionSSHKeySetOutput) MarshalJSON() ([]byte, error) {
+	alias := sessionSSHKeySetOutputAlias(e)
+	return json.Marshal(alias)
+}
+
 // NewFeedbackViewport creates a new FeedbackViewport
 func NewFeedbackViewport() *FeedbackViewport {
 	s := &FeedbackViewport{}
@@ -20598,6 +20896,15 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	if err != nil {
 		return nil, err
 	}
+	localSpecularMeta.structPathSessionSSHKeyIdentityTypeError, err = pk.NewType(
+		"SessionSSHKeyIdentityTypeError",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewSessionSSHKeyIdentityTypeError()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
 	localSpecularMeta.structPathGitHubSignInRequiredError, err = pk.NewType(
 		"GitHubSignInRequiredError",
 		clientruntime.TypeBuilder(func() clientruntime.Struct {
@@ -22312,6 +22619,42 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 		"SessionCompleteHandoffOutput",
 		clientruntime.TypeBuilder(func() clientruntime.Struct {
 			return NewSessionCompleteHandoffOutput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathSessionSSHKeyChallengeInput, err = pk.NewType(
+		"SessionSSHKeyChallengeInput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewSessionSSHKeyChallengeInput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathSessionSSHKeyChallengeOutput, err = pk.NewType(
+		"SessionSSHKeyChallengeOutput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewSessionSSHKeyChallengeOutput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathSessionSSHKeySetInput, err = pk.NewType(
+		"SessionSSHKeySetInput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewSessionSSHKeySetInput()
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	localSpecularMeta.structPathSessionSSHKeySetOutput, err = pk.NewType(
+		"SessionSSHKeySetOutput",
+		clientruntime.TypeBuilder(func() clientruntime.Struct {
+			return NewSessionSSHKeySetOutput()
 		}),
 	)
 	if err != nil {
@@ -24125,6 +24468,43 @@ func newSpecularPackage() (pk *clientruntime.Package, err error) {
 	op.RegisterProblemType(SpecularMeta().InvalidHandoffCodeErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
 	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().QuotaExceededErrorStruct())
+
+	// subresource SessionSSHKey
+	resSessionSSHKey, err := resSession.NewSubResource("SSHKey")
+	if err != nil {
+		return nil, err
+	}
+	_ = resSessionSSHKey
+
+	op, err = resSessionSSHKey.NewOperation("Challenge")
+	if err != nil {
+		return nil, err
+	}
+
+	op.SetInput(SpecularMeta().SessionSSHKeyChallengeInputStruct())
+	op.SetOutput(SpecularMeta().SessionSSHKeyChallengeInputStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
+	op.RegisterProblemType(SpecularMeta().SessionSSHKeyIdentityTypeErrorStruct())
+	op.RegisterProblemType(SpecularMeta().InvalidSSHPublicKeyErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
+
+	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
+
+	op, err = resSessionSSHKey.NewOperation("Set")
+	if err != nil {
+		return nil, err
+	}
+
+	op.SetInput(SpecularMeta().SessionSSHKeySetInputStruct())
+	op.SetOutput(SpecularMeta().SessionSSHKeySetInputStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().AccessDeniedErrorStruct())
+	op.RegisterProblemType(SpecularMeta().SessionSSHKeyIdentityTypeErrorStruct())
+	op.RegisterProblemType(SpecularMeta().InvalidSSHPublicKeyErrorStruct())
+	op.RegisterProblemType(SpecularMeta().SSHKeyAlreadyExistsErrorStruct())
+	op.RegisterProblemType(SpecularMeta().SSHKeyProofErrorStruct())
+	op.RegisterProblemType(godeployportcomapiservicescorelib.SpecularMeta().ThrottledErrorStruct())
+
+	op.AddAnnotation(&godeployportcomapiservicescorelib.SignedOperationV1{})
 
 	resFeedback, err := pk.NewResource("Feedback")
 	if err != nil {
@@ -26443,6 +26823,7 @@ func (res *ServiceBearerTokenResourceClient) Get(ctx context.Context, input *Ser
 type SessionResourceClient struct {
 	transport       clientruntime.Transport
 	res             *clientruntime.Resource
+	SSHKey          *SessionSSHKeyResourceClient
 	keepAlive       *clientruntime.Operation
 	revoke          *clientruntime.Operation
 	identity        *clientruntime.Operation
@@ -26458,6 +26839,11 @@ func newSessionResourceClient(
 	r := &SessionResourceClient{
 		transport: transport,
 		res:       res,
+	}
+	var err error
+	r.SSHKey, err = newSessionSSHKeyResourceClient(transport, res)
+	if err != nil {
+		return nil, err
 	}
 	r.keepAlive = res.FindOperation("KeepAlive")
 	r.revoke = res.FindOperation("Revoke")
@@ -26560,6 +26946,57 @@ func (res *SessionResourceClient) CompleteHandoff(ctx context.Context, input *Se
 		return nil, err
 	}
 	output := o.(*SessionCompleteHandoffOutput)
+	return output, nil
+}
+
+// SessionSSHKeyResourceClient is the SessionSSHKeyResourceClient resource client
+type SessionSSHKeyResourceClient struct {
+	transport clientruntime.Transport
+	res       *clientruntime.Resource
+	challenge *clientruntime.Operation
+	set       *clientruntime.Operation
+}
+
+func newSessionSSHKeyResourceClient(
+	transport clientruntime.Transport,
+	finder clientruntime.ResourceFinder,
+) (*SessionSSHKeyResourceClient, error) {
+	res := finder.FindResource("SSHKey")
+	r := &SessionSSHKeyResourceClient{
+		transport: transport,
+		res:       res,
+	}
+	r.challenge = res.FindOperation("Challenge")
+	r.set = res.FindOperation("Set")
+	return r, nil
+}
+
+// Challenge - Answers a challenge to sign with the private key of publicKey, which Set then takes as proof
+// The caller must be a role session. No permission is required
+func (res *SessionSSHKeyResourceClient) Challenge(ctx context.Context, input *SessionSSHKeyChallengeInput) (*SessionSSHKeyChallengeOutput, error) {
+	o, err := res.transport.Execute(ctx, &clientruntime.Request{
+		Operation: res.challenge,
+		Input:     input,
+	})
+	if err != nil {
+		return nil, err
+	}
+	output := o.(*SessionSSHKeyChallengeOutput)
+	return output, nil
+}
+
+// Set - Sets the SSH key of the calling role session. A session has one key, so a new key replaces the last one, and setting the same key again succeeds
+// The key must be new. One that already belongs to a user, a service principal or another live session is refused with SSHKeyAlreadyExistsError
+// The caller must be a role session. No permission is required
+func (res *SessionSSHKeyResourceClient) Set(ctx context.Context, input *SessionSSHKeySetInput) (*SessionSSHKeySetOutput, error) {
+	o, err := res.transport.Execute(ctx, &clientruntime.Request{
+		Operation: res.set,
+		Input:     input,
+	})
+	if err != nil {
+		return nil, err
+	}
+	output := o.(*SessionSSHKeySetOutput)
 	return output, nil
 }
 
@@ -26916,6 +27353,7 @@ type SpecularMetaInfo struct {
 	structPathInvalidDescriptionError                                     *clientruntime.StructDefinition
 	structPathSSHKeyChallenge                                             *clientruntime.StructDefinition
 	structPathSSHKeyProofError                                            *clientruntime.StructDefinition
+	structPathSessionSSHKeyIdentityTypeError                              *clientruntime.StructDefinition
 	structPathGitHubSignInRequiredError                                   *clientruntime.StructDefinition
 	structPathInvalidSSHKeyTitleError                                     *clientruntime.StructDefinition
 	structPathInvalidSSHKeyFileError                                      *clientruntime.StructDefinition
@@ -27107,6 +27545,10 @@ type SpecularMetaInfo struct {
 	structPathSessionBeginHandoffOutput                                   *clientruntime.StructDefinition
 	structPathSessionCompleteHandoffInput                                 *clientruntime.StructDefinition
 	structPathSessionCompleteHandoffOutput                                *clientruntime.StructDefinition
+	structPathSessionSSHKeyChallengeInput                                 *clientruntime.StructDefinition
+	structPathSessionSSHKeyChallengeOutput                                *clientruntime.StructDefinition
+	structPathSessionSSHKeySetInput                                       *clientruntime.StructDefinition
+	structPathSessionSSHKeySetOutput                                      *clientruntime.StructDefinition
 	structPathFeedbackViewport                                            *clientruntime.StructDefinition
 	structPathFeedbackElementNode                                         *clientruntime.StructDefinition
 	structPathFeedbackElement                                             *clientruntime.StructDefinition
@@ -27680,6 +28122,11 @@ func (m *SpecularMetaInfo) SSHKeyChallengeStruct() *clientruntime.StructDefiniti
 // SSHKeyProofErrorStruct allows easy access to structure
 func (m *SpecularMetaInfo) SSHKeyProofErrorStruct() *clientruntime.StructDefinition {
 	return m.structPathSSHKeyProofError
+}
+
+// SessionSSHKeyIdentityTypeErrorStruct allows easy access to structure
+func (m *SpecularMetaInfo) SessionSSHKeyIdentityTypeErrorStruct() *clientruntime.StructDefinition {
+	return m.structPathSessionSSHKeyIdentityTypeError
 }
 
 // GitHubSignInRequiredErrorStruct allows easy access to structure
@@ -28635,6 +29082,26 @@ func (m *SpecularMetaInfo) SessionCompleteHandoffInputStruct() *clientruntime.St
 // SessionCompleteHandoffOutputStruct allows easy access to structure
 func (m *SpecularMetaInfo) SessionCompleteHandoffOutputStruct() *clientruntime.StructDefinition {
 	return m.structPathSessionCompleteHandoffOutput
+}
+
+// SessionSSHKeyChallengeInputStruct allows easy access to structure
+func (m *SpecularMetaInfo) SessionSSHKeyChallengeInputStruct() *clientruntime.StructDefinition {
+	return m.structPathSessionSSHKeyChallengeInput
+}
+
+// SessionSSHKeyChallengeOutputStruct allows easy access to structure
+func (m *SpecularMetaInfo) SessionSSHKeyChallengeOutputStruct() *clientruntime.StructDefinition {
+	return m.structPathSessionSSHKeyChallengeOutput
+}
+
+// SessionSSHKeySetInputStruct allows easy access to structure
+func (m *SpecularMetaInfo) SessionSSHKeySetInputStruct() *clientruntime.StructDefinition {
+	return m.structPathSessionSSHKeySetInput
+}
+
+// SessionSSHKeySetOutputStruct allows easy access to structure
+func (m *SpecularMetaInfo) SessionSSHKeySetOutputStruct() *clientruntime.StructDefinition {
+	return m.structPathSessionSSHKeySetOutput
 }
 
 // FeedbackViewportStruct allows easy access to structure
