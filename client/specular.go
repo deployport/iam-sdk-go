@@ -204,7 +204,7 @@ type ServiceCatalogData struct {
 	DisplayName                   *string                       `json:"displayName,omitempty" yaml:"displayName,omitempty"`
 	Namespace                     string                        `json:"namespace,omitempty" yaml:"namespace,omitempty"`
 	ResourceTypes                 []*ServiceCatalogResourceType `json:"resourceTypes,omitempty" yaml:"resourceTypes,omitempty"`
-	ServiceLinkedRolePolicyHuJSON []byte                        `json:"serviceLinkedRolePolicyHuJSON,omitempty" yaml:"serviceLinkedRolePolicyHuJSON,omitempty"`
+	ServiceLinkedRolePolicyHuJSON []byte                        `json:"serviceLinkedRolePolicyHuJSON,omitzero" yaml:"serviceLinkedRolePolicyHuJSON,omitempty"`
 }
 
 // GetActions returns the value for the field actions
@@ -311,7 +311,7 @@ type ServiceCatalogInfo struct {
 	Namespace                     string                        `json:"namespace,omitempty" yaml:"namespace,omitempty"`
 	ResourceTypes                 []*ServiceCatalogResourceType `json:"resourceTypes,omitempty" yaml:"resourceTypes,omitempty"`
 	Revision                      string                        `json:"revision,omitempty" yaml:"revision,omitempty"`
-	ServiceLinkedRolePolicyHuJSON []byte                        `json:"serviceLinkedRolePolicyHuJSON,omitempty" yaml:"serviceLinkedRolePolicyHuJSON,omitempty"`
+	ServiceLinkedRolePolicyHuJSON []byte                        `json:"serviceLinkedRolePolicyHuJSON,omitzero" yaml:"serviceLinkedRolePolicyHuJSON,omitempty"`
 	// when the catalog revision was published.
 	// This value is always set. An absent value indicates a server fault, not a state.
 	UpdatedAt *time.Time `json:"updatedAt,omitempty" yaml:"updatedAt,omitempty"`
@@ -18980,7 +18980,7 @@ type FeedbackSendInput struct {
 	// what the person wrote: 1 to 5,000 characters after trimming
 	Message string `json:"message,omitempty" yaml:"message,omitempty"`
 	// a PNG of what the person pointed at, at most 2 MiB. Absent unless the person chose to attach one
-	Screenshot []byte `json:"screenshot,omitempty" yaml:"screenshot,omitempty"`
+	Screenshot []byte `json:"screenshot,omitzero" yaml:"screenshot,omitempty"`
 	// the text the person had selected. Absent when there was none. At most 2,000 characters
 	SelectedText *string `json:"selectedText,omitempty" yaml:"selectedText,omitempty"`
 	// absent when the client has no window
