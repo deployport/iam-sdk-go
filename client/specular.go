@@ -6123,7 +6123,20 @@ func NewRegionListOutput() *RegionListOutput {
 
 // RegionListOutput struct
 type RegionListOutput struct {
+	// The slug of the region nearest to the caller, by the caller's IP address. ABSENT when the caller's location is unknown.
+	NearestRegion *string `json:"nearestRegion,omitempty" yaml:"nearestRegion,omitempty"`
+	// The nearest region comes first, then the rest by slug.
 	Regions []*RegionInfo `json:"regions,omitempty" yaml:"regions,omitempty"`
+}
+
+// GetNearestRegion returns the value for the field nearestRegion
+func (e *RegionListOutput) GetNearestRegion() *string {
+	return e.NearestRegion
+}
+
+// SetNearestRegion sets the value for the field nearestRegion
+func (e *RegionListOutput) SetNearestRegion(nearestRegion *string) {
+	e.NearestRegion = nearestRegion
 }
 
 // GetRegions returns the value for the field regions
@@ -9130,10 +9143,22 @@ func NewUserListInput() *UserListInput {
 
 // UserListInput struct
 type UserListInput struct {
+	// the whole id of an access key, to return only the user it belongs to. Requires iam:Get over that key too. No match returns an empty list
+	AccessKeyID *string `json:"accessKeyID,omitempty" yaml:"accessKeyID,omitempty"`
 	// opaque page cursor: a previous response's nextCursor, verbatim
 	Cursor *string `json:"cursor,omitempty" yaml:"cursor,omitempty"`
 	// page size, 1 to 200; 50 when absent
 	Limit *int32 `json:"limit,omitempty" yaml:"limit,omitempty"`
+}
+
+// GetAccessKeyID returns the value for the field accessKeyID
+func (e *UserListInput) GetAccessKeyID() *string {
+	return e.AccessKeyID
+}
+
+// SetAccessKeyID sets the value for the field accessKeyID
+func (e *UserListInput) SetAccessKeyID(accessKeyID *string) {
+	e.AccessKeyID = accessKeyID
 }
 
 // GetCursor returns the value for the field cursor
@@ -11708,6 +11733,8 @@ func NewServicePrincipalListInput() *ServicePrincipalListInput {
 
 // ServicePrincipalListInput struct
 type ServicePrincipalListInput struct {
+	// the whole id of an access key, to return only the service principal it belongs to. Requires iam:Get over that key too. No match returns an empty list
+	AccessKeyID *string `json:"accessKeyID,omitempty" yaml:"accessKeyID,omitempty"`
 	// opaque page cursor: a previous response's nextCursor, verbatim
 	Cursor *string `json:"cursor,omitempty" yaml:"cursor,omitempty"`
 	// page size, 1 to 200; 50 when absent
@@ -11716,6 +11743,16 @@ type ServicePrincipalListInput struct {
 	Managed *bool `json:"managed,omitempty" yaml:"managed,omitempty"`
 	// the managing service's FQDN, e.g. "machinery.deployport.io", to return only that service's. Absent applies no service filter
 	ManagedByService *string `json:"managedByService,omitempty" yaml:"managedByService,omitempty"`
+}
+
+// GetAccessKeyID returns the value for the field accessKeyID
+func (e *ServicePrincipalListInput) GetAccessKeyID() *string {
+	return e.AccessKeyID
+}
+
+// SetAccessKeyID sets the value for the field accessKeyID
+func (e *ServicePrincipalListInput) SetAccessKeyID(accessKeyID *string) {
+	e.AccessKeyID = accessKeyID
 }
 
 // GetCursor returns the value for the field cursor
